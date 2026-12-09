@@ -1,0 +1,24 @@
+diff --git a/vllm_omni/model_executor/models/qwen3_tts/qwen3_tts_code2wav.py b/vllm_omni/model_executor/models/qwen3_tts/qwen3_tts_code2wav.py
+index 87df87889..6f017aa9e 100644
+--- a/vllm_omni/model_executor/models/qwen3_tts/qwen3_tts_code2wav.py
++++ b/vllm_omni/model_executor/models/qwen3_tts/qwen3_tts_code2wav.py
+@@ -536,10 +536,15 @@ class Qwen3TTSCode2Wav(nn.Module):
+         )
+ 
+     def load_weights(self, weights: Iterable[tuple[str, torch.Tensor]]) -> set[str]:
+-        # The primary weights iterator contains no Code2Wav parameters.
+-        # Drain it so callers don't hang on an unconsumed generator.
+-        for _ in weights:
+-            pass
++        # The primary weights iterator points at the full talker checkpoint,
++        # which contains no Code2Wav parameters.  Do not iterate it: draining
++        # the mmap-backed safetensors generator reads the whole 3.57 GiB
++        # checkpoint (stage 1 logs a 3.57 GiB read) and evicts the talker's
++        # resident pages on small-memory hosts.  Close it so the underlying
++        # files are released without touching the data.
++        close = getattr(weights, "close", None)
++        if close is not None:
++            close()
+ 
+         # Load decoder weights from the speech_tokenizer/ subfolder
+         # via vLLM's weight loader (handles sharded safetensors, index

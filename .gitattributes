@@ -1,0 +1,19 @@
+# Keep text artifacts byte-identical across platforms so that patches keep
+# applying and shell scripts keep running after a Windows checkout.
+.gitattributes text eol=lf
+LICENSE    text eol=lf
+*.md       text eol=lf
+*.patch    text eol=lf
+*.sh       text eol=lf
+*.py       text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+*.txt      text eol=lf
+*.json     text eol=lf
+.gitignore text eol=lf
+
+# Binary artifacts
+*.whl      binary
+*.tar.gz   binary
+*.png      binary
+*.zip      binary

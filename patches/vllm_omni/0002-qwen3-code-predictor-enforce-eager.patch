@@ -1,0 +1,20 @@
+diff --git a/vllm_omni/model_executor/models/common/qwen3_code_predictor.py b/vllm_omni/model_executor/models/common/qwen3_code_predictor.py
+index 3a47e2912..fba56c064 100644
+--- a/vllm_omni/model_executor/models/common/qwen3_code_predictor.py
++++ b/vllm_omni/model_executor/models/common/qwen3_code_predictor.py
+@@ -731,6 +731,15 @@ class CodePredictorWrapper(nn.Module):
+         self._lm_heads_list = list(self.lm_head)
+         self._codec_embeds_list = list(self.model.codec_embedding)
+ 
++        # Honor the stage's --enforce_eager.  The predictor's torch.compile
++        # adds a second Dynamo/Inductor working set on top of the talker; on
++        # a 16 GiB MP22 board that is enough to push the engine into OOM.
++        if getattr(self._vllm_config.model_config, "enforce_eager", False):
++            self._compiled_model_fwd = self.model.forward
++            self._warmup_buckets()
++            logger.info_once("code_predictor: eager mode (enforce_eager)")
++            return
++
+         # Torch 2.13 XPU Dynamo can double-register built-in handlers when
+         # spawned workers compile this predictor. Keep this narrow path eager
+         # until the upstream XPU compiler issue is resolved.

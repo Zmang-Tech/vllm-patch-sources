@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "vllm-patch-*"
+  pull_request:
+    branches:
+      - main
+      - "vllm-patch-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate repository and artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyyaml packaging
+
+      - name: Validate layout, docs, patches, wheels and configs
+        run: python scripts/validate_repo.py
+
+      - name: Parse shell scripts
+        run: |
+          bash --version
+          for script in scripts/*.sh; do
+            echo "bash -n ${script}"
+            bash -n "${script}"
+          done
+
+      - name: Build the release bundle
+        run: python scripts/package_release.py --version 0.0.1 --outdir dist
+
+      - name: Inspect the release bundle
+        run: |
+          python - <<'PY'
+          import zipfile
+          bundle = "dist/vllm-m1000-soc-patch-v0.0.1.zip"
+          with zipfile.ZipFile(bundle) as archive:
+              names = archive.namelist()
+              wheels = sorted(n for n in names if n.endswith(".whl"))
+              assert len(wheels) == 4, wheels
+              assert "RELEASE_INFO.json" in names
+              for required in (
+                  "README.md",
+                  "README.zh-CN.md",
+                  "assets/qwen3_tts_voice_design_omni.png",
+                  "wheel/SHA256SUMS",
+                  "source_codes/SHA256SUMS",
+                  "patches/README.md",
+                  "models/configs/Qwen3-TTS-VoiceDesign/qwen3_tts_lowmem.yaml",
+              ):
+                  assert required in names, f"missing {required}"
+              print(f"bundle OK: {len(names)} entries, {len(wheels)} wheels")
+              for wheel in wheels:
+                  print(" ", wheel)
+          PY
+
+      - name: Upload release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-${{ github.sha }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          retention-days: 14
+
+      - name: Job summary
+        run: |
+          {
+            echo "### CI validation passed"
+            echo
+            echo "- Repository layout, Markdown links and bilingual README: OK"
+            echo "- Wheels metadata + checksums: OK"
+            echo "- Patch syntax and target directories: OK"
+            echo "- YAML model configs: OK"
+            echo "- Release bundle: built and inspected"
+          } >> "$GITHUB_STEP_SUMMARY"

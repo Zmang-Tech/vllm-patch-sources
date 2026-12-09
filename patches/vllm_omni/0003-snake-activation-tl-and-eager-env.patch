@@ -1,0 +1,42 @@
+diff --git a/vllm_omni/model_executor/models/common/snake_activation.py b/vllm_omni/model_executor/models/common/snake_activation.py
+index f50e27674..79965af2e 100644
+--- a/vllm_omni/model_executor/models/common/snake_activation.py
++++ b/vllm_omni/model_executor/models/common/snake_activation.py
+@@ -6,11 +6,23 @@
+ Used by: Qwen3-TTS, Qwen3-Omni Code2Wav, Qwen2.5-Omni, CoVo-Audio, CosyVoice3.
+ """
+ 
++import os
++
+ import torch
+ from torch import nn
+ from torch.nn import Parameter
+ from vllm.logger import init_logger
+ 
++# The JIT kernel below resolves ``tl`` from this module's globals, not from
++# the local scope of ``_init_triton``.  Import it at module level so the
++# kernel can compile (the local import alone raises NameError('tl')).
++try:
++    import triton
++    import triton.language as tl
++except ImportError:  # pragma: no cover - Triton is optional
++    triton = None
++    tl = None
++
+ logger = init_logger(__name__)
+ 
+ 
+@@ -107,7 +119,12 @@ class SnakeBeta(nn.Module):
+ 
+     def forward(self, hidden_states):
+         """SnakeBeta := x + 1/b * sin^2(x*a)"""
+-        if hidden_states.is_cuda and not torch.is_grad_enabled() and self._init_triton():
++        if (
++            os.environ.get("VLLM_OMNI_SNAKE_TRITON", "1") != "0"
++            and hidden_states.is_cuda
++            and not torch.is_grad_enabled()
++            and self._init_triton()
++        ):
+             try:
+                 return self._triton_forward(hidden_states)
+             except Exception:

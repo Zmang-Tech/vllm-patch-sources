@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------------------
+# Large vendor source archives
+# ---------------------------------------------------------------------------
+# The tarballs in source_codes/ are hundreds of MiB in total (the vLLM-Omni
+# snapshot alone is ~478 MiB).  GitHub rejects files larger than 100 MiB, so the
+# archives are published as assets of the release tag instead of being committed.
+# Download them with scripts/fetch_sources.sh and verify source_codes/SHA256SUMS.
+source_codes/*.tar.gz
+source_codes/*.tar.xz
+source_codes/*.zip
+source_codes/*.7z
+
+# ---------------------------------------------------------------------------
+# Python / build outputs
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+*.so
+.pytest_cache/
+.ruff_cache/
+.tmp-*/
+.release-staging/
+
+# ---------------------------------------------------------------------------
+# Local scratch
+# ---------------------------------------------------------------------------
+*.log
+*.tmp

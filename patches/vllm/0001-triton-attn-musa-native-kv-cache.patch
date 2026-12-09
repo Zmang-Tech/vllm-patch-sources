@@ -1,0 +1,30 @@
+diff --git a/vllm/v1/attention/backends/triton_attn.py b/vllm/v1/attention/backends/triton_attn.py
+index 4b1c167..f3c8e73 100644
+--- a/vllm/v1/attention/backends/triton_attn.py
++++ b/vllm/v1/attention/backends/triton_attn.py
+@@ -841,6 +841,25 @@ class TritonAttentionImpl(AttentionImpl):
+         if is_quantized_kv_cache(self.kv_cache_dtype):
+             key_cache = key_cache.view(self.fp8_dtype)
+             value_cache = value_cache.view(self.fp8_dtype)
++        if current_platform.is_musa():
++            # The Triton reshape kernel is rejected by the MUSA driver on
++            # MP22 boards (Triton Error [MUSA]: invalid argument).  Reuse the
++            # native MUSA reshape-and-cache op instead.
++            from vllm_musa.v1.attention.backends.fa_utils import (
++                reshape_and_cache_flash as musa_reshape_and_cache_flash,
++            )
++
++            musa_reshape_and_cache_flash(
++                key,
++                value,
++                key_cache,
++                value_cache,
++                slot_mapping,
++                self.kv_cache_dtype,
++                layer._k_scale,
++                layer._v_scale,
++            )
++            return
+         triton_reshape_and_cache_flash(
+             key,
+             value,

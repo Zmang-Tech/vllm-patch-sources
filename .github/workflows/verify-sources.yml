@@ -1,0 +1,63 @@
+name: Verify sources and patches
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose source archives should be verified
+        required: true
+        default: vllm-m1000-soc-patch-v0.0.1
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-sources-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Download sources and check every patch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Download and verify the source archives
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ./scripts/fetch_sources.sh \
+            --tag "${{ inputs.tag }}" \
+            --dest-dir source_codes \
+            --extract ./src
+
+      - name: Check that the patches apply to the sources
+        run: ./scripts/apply_patches.sh --src-dir ./src --check
+
+      - name: Report patch statistics
+        run: |
+          {
+            echo "### Source/patch verification for ${{ inputs.tag }}"
+            echo
+            echo "| Patch | Target | Status |"
+            echo "| --- | --- | --- |"
+            for group in mate vllm vllm_omni; do
+              for patch in patches/${group}/*.patch; do
+                echo "| \`$(basename "${patch}")\` | ${group} | applies / already applied |"
+              done
+            done
+            echo
+            echo "Run \`./scripts/apply_patches.sh --src-dir ./src --check\` locally for the full report."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up large sources
+        if: always()
+        run: rm -rf ./src source_codes/*.tar.gz
