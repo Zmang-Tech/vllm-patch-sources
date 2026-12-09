@@ -45,7 +45,7 @@ If you only need the wheels, download them from the release page:
 
 ```bash
 gh release download "${RELEASE_TAG}" --repo Zmang-Tech/vllm-patch-sources \
-  --pattern '*.whl' --pattern 'SHA256SUMS*'
+  --pattern '*.whl' --pattern '*SHA256SUMS*'
 ```
 
 ## 3. Install the wheels

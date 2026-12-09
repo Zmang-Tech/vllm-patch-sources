@@ -90,6 +90,13 @@ jobs:
             fi
           fi
 
+      - name: Stage checksum assets with unique names
+        run: |
+          # Both the wheel and the source-checksum files are called SHA256SUMS;
+          # release assets need unique names, so stage them with a prefix.
+          cp wheel/SHA256SUMS dist/wheel-SHA256SUMS
+          cp source_codes/SHA256SUMS dist/source_codes-SHA256SUMS
+
       - name: Upload wheels, checksums and bundle
         env:
           GH_TOKEN: ${{ github.token }}
@@ -98,8 +105,8 @@ jobs:
           TAG="${{ steps.meta.outputs.tag }}"
           gh release upload "${TAG}" \
             wheel/*.whl \
-            wheel/SHA256SUMS \
-            source_codes/SHA256SUMS \
+            dist/wheel-SHA256SUMS \
+            dist/source_codes-SHA256SUMS \
             dist/*.zip \
             dist/*.zip.sha256 \
             --clobber

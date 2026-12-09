@@ -164,22 +164,27 @@ def delete_asset(gh: GitHub, asset_id: int, name: str) -> None:
         raise RuntimeError(f"cannot delete asset {name}: HTTP {status}")
 
 
-def plan_assets(root: Path, tag: str, sources_only: bool, include_wheels: bool) -> list[Path]:
-    assets: list[Path] = []
+def plan_assets(root: Path, tag: str, sources_only: bool, include_wheels: bool) -> list[tuple[Path, str]]:
+    """Return (local path, asset name) pairs.
+
+    Release asset names are unique, so the two SHA256SUMS files get a
+    directory prefix (``wheel-SHA256SUMS`` / ``source_codes-SHA256SUMS``).
+    """
+    assets: list[tuple[Path, str]] = []
     sources = sorted((root / "source_codes").glob("*.tar.gz"))
-    assets += sources
+    assets += [(path, path.name) for path in sources]
     if (root / "source_codes" / "SHA256SUMS").is_file():
-        assets.append(root / "source_codes" / "SHA256SUMS")
+        assets.append((root / "source_codes" / "SHA256SUMS", "source_codes-SHA256SUMS"))
     if sources_only:
         return assets
     if include_wheels:
-        assets += sorted((root / "wheel").glob("*.whl"))
+        assets += [(path, path.name) for path in sorted((root / "wheel").glob("*.whl"))]
         if (root / "wheel" / "SHA256SUMS").is_file():
-            assets.append(root / "wheel" / "SHA256SUMS")
+            assets.append((root / "wheel" / "SHA256SUMS", "wheel-SHA256SUMS"))
     dist = root / "dist"
     for name in [f"{tag}.zip", f"{tag}.zip.sha256"]:
         if (dist / name).is_file():
-            assets.append(dist / name)
+            assets.append((dist / name, name))
     return assets
 
 
@@ -223,8 +228,8 @@ def main() -> int:
     log(f"tag:        {args.tag}")
     log(f"notes:      {len(notes)} bytes")
     log("assets:")
-    for asset in assets:
-        log(f"  - {asset.relative_to(root).as_posix()} ({asset.stat().st_size} bytes)")
+    for path, name in assets:
+        log(f"  - {path.relative_to(root).as_posix()} -> asset {name} ({path.stat().st_size} bytes)")
     if args.dry_run:
         log("dry run: nothing uploaded")
         return 0
@@ -236,10 +241,10 @@ def main() -> int:
     release_id = int(release["id"])
     current = existing_assets(gh, release_id)
     uploaded = 0
-    for asset in assets:
-        if asset.name in current:
-            delete_asset(gh, int(current[asset.name]["id"]), asset.name)
-        gh.upload(release_id, asset)
+    for path, name in assets:
+        if name in current:
+            delete_asset(gh, int(current[name]["id"]), name)
+        gh.upload(release_id, path, asset_name=name)
         uploaded += 1
     log(f"done: uploaded {uploaded} asset(s) to {release.get('html_url')}")
     return 0

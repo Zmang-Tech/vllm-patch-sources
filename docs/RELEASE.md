@@ -25,7 +25,8 @@ Committed to the tag (and therefore inside the tag archive):
 
 Attached to the GitHub release as assets:
 
-* the four wheels and both `SHA256SUMS` files
+* the four wheels and both checksum files, uploaded as `wheel-SHA256SUMS` and
+  `source_codes-SHA256SUMS` (release asset names must be unique)
 * the release bundle `vllm-m1000-soc-patch-v0.0.1.zip`
 * `<bundle>.sha256`
 * the three large source archives (`mate.tar.gz`, `vllm-musa-v028.tar.gz`,
@@ -84,8 +85,9 @@ gh release view vllm-m1000-soc-patch-v0.0.1 --repo Zmang-Tech/vllm-patch-sources
 ./scripts/fetch_sources.sh --verify-only
 ```
 
-Check that all seven assets are present (4 wheels + 2 checksum files + bundle +
-bundle checksum + 3 source archives), that `SHA256SUMS` validate, and that the
+Check that all assets are present (4 wheels + `wheel-SHA256SUMS` +
+`source_codes-SHA256SUMS` + bundle + bundle checksum + 3 source archives), that
+the checksums validate, and that the
 tag archive `https://github.com/Zmang-Tech/vllm-patch-sources/archive/refs/tags/vllm-m1000-soc-patch-v0.0.1.zip`
 contains `wheel/*.whl`.
 
