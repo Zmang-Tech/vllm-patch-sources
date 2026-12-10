@@ -19,3 +19,8 @@ musa_sdk/.musa_shim/new text eol=lf
 *.tar.gz   binary
 *.png      binary
 *.zip      binary
+
+# Git LFS: the complete offline wheelhouse (206 wheels + libs, ~865 MiB)
+# exceeds GitHub's 100 MiB git-file limit and is stored in Git LFS instead.
+wheel/*.whl     filter=lfs diff=lfs merge=lfs -text
+wheel/libs/**   filter=lfs diff=lfs merge=lfs -text

@@ -13,7 +13,8 @@ is `vllm-m1000-soc-patch-v0.1.0`.
 | --- | --- | --- |
 | Branch | `vllm-patch-for-mthreads-m1000-soc` | — |
 | Release tag | `vllm-m1000-soc-patch-v<major>.<minor>.<patch>` | `vllm-m1000-soc-patch-v0.1.0` |
-| Full tag bundle | `<tag>.zip` (repo + wheelhouse, attached to the release) | `vllm-m1000-soc-patch-v0.1.0.zip` (~866 MiB) |
+| Wheelhouse in git | **Git LFS** `wheel/*.whl`, `wheel/libs/` (~865 MiB) | tracked via `.gitattributes` |
+| Full tag bundle | `<tag>.zip` (repo + materialised wheelhouse, attached to the release) | `vllm-m1000-soc-patch-v0.1.0.zip` (~866 MiB) |
 | Repo bundle | `<tag>-repo.zip` (docs/patches/scripts/manifests) | `vllm-m1000-soc-patch-v0.1.0-repo.zip` |
 | Wheelhouse manifest asset | `wheelhouse-SHA256SUMS` (copy of `wheel/SHA256SUMS`) | — |
 | Source manifest asset | `source_codes-SHA256SUMS` (copy of `source_codes/SHA256SUMS`) | — |
@@ -22,19 +23,22 @@ is `vllm-m1000-soc-patch-v0.1.0`.
 ## Release contents
 
 Committed to the tag (and therefore inside the auto-generated GitHub source
-archive):
+archive; LFS-tracked wheels appear there as pointer files, not binaries):
 
 * `patches/**` — nine board patches + documentation
 * `models/configs/**` — validated deploy configs and launch scripts
 * `docs/**`, `scripts/**`, `README*.md`, `CHANGELOG.md`, `LICENSE`
 * `constraints312.txt`, `requirements312.txt`, `musa_sdk/**`
 * `wheel/README.md` and `wheel/SHA256SUMS` (manifest of all 206 wheels + libs)
+* `wheel/*.whl` and `wheel/libs/**` — stored in **Git LFS** (865 MiB); materialise
+  with `git lfs pull --include="wheel/**"`
 * `source_codes/README.md` and `source_codes/SHA256SUMS`
 
 Attached to the GitHub release as assets:
 
 * `vllm-m1000-soc-patch-v0.1.0.zip` — **full tag bundle**: repository + complete
-  offline wheelhouse (~866 MiB, built by `scripts/package_tag_bundle.py`)
+  offline wheelhouse (~866 MiB, built by `scripts/package_tag_bundle.py` from
+  the LFS-materialised files)
 * `vllm-m1000-soc-patch-v0.1.0.zip.sha256`
 * `vllm-m1000-soc-patch-v0.1.0-repo.zip` + `.sha256` (published automatically by
   the release workflow)
@@ -61,10 +65,13 @@ wheelhouse into `dist/full/<tag>.zip` and writes its SHA-256.
 ### 2. Commit and tag
 
 ```bash
+git lfs install --local          # once per checkout; ensures the pre-push hook
+# wheel binaries are already LFS pointers in the index after `git add`
 git add -A
 git commit -m "release: vllm-m1000-soc-patch-v0.1.0"
+git push origin vllm-patch-for-mthreads-m1000-soc   # uploads the LFS objects
+
 git tag -a vllm-m1000-soc-patch-v0.1.0 -m "M1000 SoC patch release v0.1.0"
-git push origin vllm-patch-for-mthreads-m1000-soc
 git push origin vllm-m1000-soc-patch-v0.1.0
 ```
 
@@ -74,8 +81,9 @@ uploads `<tag>-repo.zip`, both checksums and both `SHA256SUMS` manifests.
 
 ### 3. Attach the full tag bundle and the source archives
 
-The wheelhouse and the vendor sources are not in git, so the workflow cannot
-attach them. From a machine that has the built artifacts:
+The wheelhouse is stored in Git LFS (so CI only sees pointers) and the vendor
+sources are not in git, so the workflow cannot attach them. From a machine that
+has the materialised wheelhouse and the built artifacts:
 
 ```bash
 export GITHUB_TOKEN=<token with contents:write>
@@ -100,7 +108,8 @@ gh release view vllm-m1000-soc-patch-v0.1.0 --repo Zmang-Tech/vllm-patch-sources
 
 Check that the release has: the repo bundle + checksum, the full tag bundle +
 checksum, `wheelhouse-SHA256SUMS`, `source_codes-SHA256SUMS` and the three
-source archives. Then run the manual source verification workflow (Actions →
+source archives. Also check that the wheelhouse is in LFS:
+`git lfs ls-files | wc -l` (208) and `git lfs fsck`. Then run the manual source verification workflow (Actions →
 *Verify sources and patches* → Run workflow, input
 `vllm-m1000-soc-patch-v0.1.0`) — it downloads the source archives and checks all
 nine patches against them.

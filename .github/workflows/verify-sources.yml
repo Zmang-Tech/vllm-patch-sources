@@ -21,6 +21,9 @@ jobs:
     name: Download sources and check every patch
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Wheel binaries are in Git LFS; CI validates manifest/pointers only.
+      GIT_LFS_SKIP_SMUDGE: "1"
     steps:
       - name: Check out repository (SHA-256 object format)
         env:

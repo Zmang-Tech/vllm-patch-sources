@@ -14,11 +14,9 @@ source_codes/*.7z
 # Offline wheelhouse
 # ---------------------------------------------------------------------------
 # wheel/ carries the complete Python 3.12 / MUSA 5.2.1 offline wheelhouse
-# (206 wheels + runtime libraries, ~865 MiB, two files above GitHub's 100 MiB
-# git limit). It is distributed as the release tag bundle instead of being
-# committed; wheel/README.md and wheel/SHA256SUMS (the manifest) are tracked.
-wheel/*.whl
-wheel/libs/
+# (206 wheels + runtime libraries, ~865 MiB). The wheel binaries are tracked
+# through Git LFS (.gitattributes); wheel/README.md and wheel/SHA256SUMS (the
+# manifest) are regular tracked text files.
 wheel/*.tar.gz
 wheel/*.zip
 

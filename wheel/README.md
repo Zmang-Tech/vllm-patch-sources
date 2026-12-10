@@ -5,12 +5,13 @@ two runtime libraries (`wheel/libs/`), 865.3 MiB in total. It lets a board with
 no internet access install the whole stack with `pip --no-index --find-links
 wheel`.
 
-The wheel binaries are **not committed to git** — the two largest files exceed
-GitHub's 100 MiB per-file limit and the wheelhouse as a whole would make the
-repository impractical to clone. Instead:
+The wheel binaries are tracked with **Git LFS** (`wheel/*.whl`,
+`wheel/libs/*`): a plain `git clone` contains only LFS pointers (set
+`GIT_LFS_SKIP_SMUDGE=1` when you do not want the 865 MiB download), and
+`git lfs pull --include="wheel/**"` materialises the wheelhouse. For board
+images that are provisioned offline, the release tag bundle
+`vllm-m1000-soc-patch-v0.1.0.zip` already contains the materialised files.
 
-* the wheelhouse is served as the release asset
-  `vllm-m1000-soc-patch-v0.1.0.zip` (see the release page);
 * [`SHA256SUMS`](SHA256SUMS) is the tracked manifest of every file
   (`sha256  path`, paths relative to `wheel/`);
 * [`docs/INSTALL.md`](../docs/INSTALL.md) is the offline install procedure.

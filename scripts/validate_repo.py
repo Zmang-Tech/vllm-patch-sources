@@ -258,12 +258,36 @@ def check_wheel_metadata(wheel: Path) -> None:
         err(f"wheel/{wheel.name}: METADATA version {dist_version!r} != filename version")
 
 
+LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1"
+
+
+def is_lfs_pointer(path: Path) -> bool:
+    """True when a checkout left a Git LFS pointer instead of the real file."""
+    try:
+        with path.open("rb") as handle:
+            return handle.read(64).startswith(LFS_POINTER_PREFIX)
+    except OSError:
+        return False
+
+
+def check_lfs_config() -> None:
+    attributes = ROOT / ".gitattributes"
+    if not attributes.is_file():
+        err("missing .gitattributes (the wheelhouse must be tracked with Git LFS)")
+        return
+    text = attributes.read_text(encoding="utf-8")
+    for pattern in ("wheel/*.whl", "wheel/libs/**"):
+        if pattern not in text or "filter=lfs" not in text.split(pattern, 1)[1].split("\n", 1)[0]:
+            err(f".gitattributes: {pattern} is not tracked with Git LFS (filter=lfs)")
+
+
 def check_wheels() -> None:
     """Validate the tracked wheelhouse manifest.
 
-    The wheel binaries themselves are distributed as the release tag bundle and
-    are git-ignored, so their absence is expected in CI. When the wheelhouse has
-    been unpacked locally, the manifest is verified against the actual files.
+    The wheel binaries are tracked through Git LFS: a plain checkout contains LFS
+    pointers, while a `git lfs pull` checkout contains the real files. Pointer
+    files are accepted and skipped for hash/metadata verification; real files are
+    verified against the manifest.
     """
     wheel_dir = ROOT / "wheel"
     checksums = read_checksums(wheel_dir / "SHA256SUMS")
@@ -283,18 +307,25 @@ def check_wheels() -> None:
         if not (name.endswith(".whl") or parts[0] == "libs"):
             err(f"wheel/SHA256SUMS: unexpected non-wheel entry {name!r}")
     missing_local = 0
+    pointers = 0
     for name, digest in checksums.items():
         local = wheel_dir / name
-        if local.is_file():
-            if sha256(local) != digest:
-                err(f"wheel/{name}: sha256 does not match wheel/SHA256SUMS")
-        else:
+        if not local.is_file():
             missing_local += 1
+            continue
+        if is_lfs_pointer(local):
+            pointers += 1
+            continue
+        if sha256(local) != digest:
+            err(f"wheel/{name}: sha256 does not match wheel/SHA256SUMS")
     if missing_local:
-        warn(f"{missing_local} wheelhouse file(s) are not present locally (expected unless the release bundle is unpacked)")
+        warn(f"{missing_local} wheelhouse file(s) are not present locally (expected in CI)")
+    if pointers:
+        warn(f"{pointers} wheelhouse file(s) are Git LFS pointers; "
+             f"hash/metadata verification skipped (run `git lfs pull --include=\"wheel/**\"`)")
     for name in KEY_WHEELS.values():
         local = wheel_dir / name
-        if local.is_file():
+        if local.is_file() and not is_lfs_pointer(local):
             check_wheel_metadata(local)
 
 
@@ -441,6 +472,7 @@ def main() -> int:
     check_layout()
     check_readme_bilingual()
     check_markdown_links()
+    check_lfs_config()
     check_wheels()
     check_source_checksums()
     check_patches()

@@ -45,8 +45,15 @@ vllm-m1000-soc-patch-v0.1.0/
 └── RELEASE_INFO.json
 ```
 
-If you downloaded the repository only (git clone), fetch the wheelhouse from
-the same release tag; `wheel/SHA256SUMS` is the tracked manifest.
+If you downloaded the repository only (git clone), the wheel binaries are Git
+LFS pointers by default. Materialise them instead of using the full bundle:
+
+```bash
+git lfs install
+git lfs pull --include="wheel/**"     # downloads the 865 MiB wheelhouse
+```
+
+The remaining steps work the same; everything is local afterwards.
 
 ## 3. Optional: use the bundled libstdc++
 

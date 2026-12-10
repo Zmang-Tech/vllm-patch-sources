@@ -33,7 +33,7 @@ MUSA 软件栈补丁与构建工作区。每个发布版本同时提供厂商源
 | --- | --- |
 | [`patches/`](patches/README.md) | 板级补丁：MATE、vLLM、vLLM-MUSA、vLLM-Omni 共 **9 个补丁 / 4 组** |
 | [`source_codes/`](source_codes/README.md) | 厂商源码快照（MATE `v0.2.7`、vLLM-MUSA `v0.28.0-dev` 及内置 vLLM `v0.28.0`、vLLM-Omni `v0.28.0`）；压缩包作为发布附件 |
-| [`wheel/`](wheel/README.md) | 受版本管理的 **wheelhouse 清单**（`SHA256SUMS`，206 个 wheel + `libs/`）；865 MiB 的 wheel 本体作为发布 tag 包提供 |
+| [`wheel/`](wheel/README.md) | 完整离线 wheelhouse（206 个 wheel + `libs/`，865 MiB），wheel 本体通过 **Git LFS** 管理，另附 `SHA256SUMS` 清单；`git lfs pull` 可拉取本体，或直接使用 Release 的 tag 包 |
 | [`requirements312.txt`](requirements312.txt)、[`constraints312.txt`](constraints312.txt) | Python 3.12 依赖清单与 torch/MUSA 栈版本约束 |
 | [`musa_sdk/`](musa_sdk/) | 从源码编译内核时使用的 MUSA SDK / clang 兼容 shim（`new`、`crt/host_defines.h`） |
 | [`models/`](models/README.md) | 已验证的 vLLM-Omni 部署配置与启动脚本 |
@@ -50,7 +50,7 @@ flowchart LR
         P["patches/（9 个）"]
         S["source_codes + SHA256SUMS"]
         M["models/ + docs/ + scripts/"]
-        W["wheel/SHA256SUMS（清单）"]
+        W["wheel/（Git LFS）+ 清单"]
     end
     subgraph Release["发布 vllm-m1000-soc-patch-v0.1.0"]
         B["tag 包 .zip：仓库 + 206 个 whl + libs（约 866 MiB）"]
@@ -201,12 +201,14 @@ curl -s http://127.0.0.1:7070/v1/audio/speech \
 | 发布 tag | `vllm-m1000-soc-patch-v0.1.0` |
 | 完整 tag 包 | `vllm-m1000-soc-patch-v0.1.0.zip`（约 866 MiB：仓库 + wheelhouse） |
 | 仓库包 | `vllm-m1000-soc-patch-v0.1.0-repo.zip`（文档、补丁、脚本、清单） |
+| Git 中的 wheelhouse | Git LFS：`wheel/*.whl` + `wheel/libs/`（约 865 MiB，`git lfs pull`） |
 | Release 页面 | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.0> |
 
 此前的 `v0.0.1` / `v0.0.2` tag 已删除；`v0.1.0` 是唯一受支持的发布版本。wheel 本体
-体积过大（其中 2 个文件超过 GitHub 单文件 100 MiB 限制），因此通过 tag 包分发，
-git 中只保留 [`wheel/SHA256SUMS`](wheel/SHA256SUMS) 清单。发布步骤见
-[`docs/RELEASE.md`](docs/RELEASE.md)。
+通过 **Git LFS** 管理（`wheel/*.whl`、`wheel/libs/`）：直接 `git clone` 得到的是 LFS
+指针，需要执行 `git lfs pull --include='wheel/**'` 拉取 865 MiB 本体，或直接使用
+Release 上的完整 tag 包。受版本管理的 [`wheel/SHA256SUMS`](wheel/SHA256SUMS)
+清单是哈希的权威来源。发布步骤见 [`docs/RELEASE.md`](docs/RELEASE.md)。
 
 ## 持续集成（CI）
 

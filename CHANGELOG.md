@@ -11,11 +11,13 @@ releases were removed.
 
 ### Added
 
-* **Offline wheelhouse** in the release tag bundle: 206 wheels + `wheel/libs/`
-  (865.3 MiB) covering PyTorch `2.11.0.post1+musa5.2.1mp22`, `torch_musa`,
-  `torchvision`, `torchaudio`, `triton_musa 3.2.0+musa5.2.1`, vLLM (cp312),
-  vLLM-MUSA (cp312), vLLM-Omni `0.28.0+musa`, MATE `0.2.7` / `mate_mubin`, the
-  MUSA wrapper packages and all 79 packages in `requirements312.txt`.
+* **Offline wheelhouse**: 206 wheels + `wheel/libs/` (865.3 MiB) covering
+  PyTorch `2.11.0.post1+musa5.2.1mp22`, `torch_musa`, `torchvision`,
+  `torchaudio`, `triton_musa 3.2.0+musa5.2.1`, vLLM (cp312), vLLM-MUSA (cp312),
+  vLLM-Omni `0.28.0+musa`, MATE `0.2.7` / `mate_mubin`, the MUSA wrapper
+  packages and all 79 packages in `requirements312.txt`. The binary wheels are
+  tracked with **Git LFS** (`wheel/*.whl`, `wheel/libs/`) and are also shipped
+  materialised in the release tag bundle.
 * `requirements312.txt` and `constraints312.txt` for the Python 3.12 /
   MUSA 5.2.1 (MP22) stack.
 * `musa_sdk/` clang compatibility shim (`new`, `crt/host_defines.h`) used for
@@ -44,8 +46,8 @@ releases were removed.
 ### Removed
 
 * The CPython 3.10 wheels and the `v0.0.1` / `v0.0.2` tags and releases.
-* Committed wheel binaries from git (they exceed GitHub's 100 MiB file limit and
-  are now distributed through the release tag bundle).
+* Plain-git wheel binaries (two files exceed GitHub's 100 MiB limit); the
+  wheelhouse is now tracked through Git LFS and shipped in the tag bundle.
 
 ### Unchanged
 

@@ -37,7 +37,7 @@ The current release is `vllm-m1000-soc-patch-v0.1.0` on branch
 | --- | --- |
 | [`patches/`](patches/README.md) | Board-specific patches for MATE, vLLM, vLLM-MUSA and vLLM-Omni (9 patches in 4 groups) |
 | [`source_codes/`](source_codes/README.md) | Vendor source snapshots (MATE `v0.2.7`, vLLM-MUSA `v0.28.0-dev` + vendored vLLM `v0.28.0`, vLLM-Omni `v0.28.0`); archives are release assets |
-| [`wheel/`](wheel/README.md) | Tracked **wheelhouse manifest** (`SHA256SUMS`, 206 wheels + `libs/`); the 865 MiB wheelhouse itself is the release tag bundle |
+| [`wheel/`](wheel/README.md) | Complete offline wheelhouse (206 wheels + `libs/`, 865 MiB) tracked with **Git LFS**, plus the `SHA256SUMS` manifest; `git lfs pull` materialises it, or use the release tag bundle |
 | [`requirements312.txt`](requirements312.txt), [`constraints312.txt`](constraints312.txt) | Python 3.12 dependency list and torch/MUSA stack pins for the offline wheelhouse |
 | [`musa_sdk/`](musa_sdk/) | MUSA SDK / clang compatibility shim (`new`, `crt/host_defines.h`) used when compiling kernels from source |
 | [`models/`](models/README.md) | Validated vLLM-Omni deployment configs and launch scripts |
@@ -54,7 +54,7 @@ flowchart LR
         P["patches/ (9)"]
         S["source_codes + SHA256SUMS"]
         M["models/ + docs/ + scripts/"]
-        W["wheel/SHA256SUMS (manifest)"]
+        W["wheel/ in Git LFS + manifest"]
     end
     subgraph Release["release vllm-m1000-soc-patch-v0.1.0"]
         B["tag bundle .zip: repo + 206 whls + libs (~866 MiB)"]
@@ -210,15 +210,18 @@ vendor MUSA toolchain — see [`docs/BUILD.md`](docs/BUILD.md).
 | --- | --- |
 | Branch | `vllm-patch-for-mthreads-m1000-soc` |
 | Release tag | `vllm-m1000-soc-patch-v0.1.0` |
-| Full tag bundle | `vllm-m1000-soc-patch-v0.1.0.zip` (~866 MiB: repo + wheelhouse) |
+| Wheelhouse in git | Git LFS: `wheel/*.whl` + `wheel/libs/` (~865 MiB, `git lfs pull`) |
+| Full tag bundle | `vllm-m1000-soc-patch-v0.1.0.zip` (~866 MiB: repo + materialised wheelhouse) |
 | Repo bundle | `vllm-m1000-soc-patch-v0.1.0-repo.zip` (docs, patches, scripts, manifests) |
 | Release page | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.0> |
 
 Earlier `v0.0.1` / `v0.0.2` tags were removed; `v0.1.0` is the single supported
-release. The wheel binaries are too large for git (two files exceed GitHub's
-100 MiB limit), so they are distributed through the tag bundle and the tracked
-[`wheel/SHA256SUMS`](wheel/SHA256SUMS) manifest. The publishing steps are in
-[`docs/RELEASE.md`](docs/RELEASE.md).
+release. The wheel binaries are tracked through **Git LFS** (`wheel/*.whl`,
+`wheel/libs/`): a plain `git clone` contains pointers only, so run
+`git lfs pull --include='wheel/**'` to materialise the 865 MiB wheelhouse, or
+unpack the full tag bundle from the release page. The tracked
+[`wheel/SHA256SUMS`](wheel/SHA256SUMS) manifest is the source of truth for the
+hashes. The publishing steps are in [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Continuous integration
 
