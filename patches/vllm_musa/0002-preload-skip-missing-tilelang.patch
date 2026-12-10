@@ -1,0 +1,34 @@
+diff --git a/vllm_musa/custom_op_modules.py b/vllm_musa/custom_op_modules.py
+index 0f866e3b..3fd47981 100644
+--- a/vllm_musa/custom_op_modules.py
++++ b/vllm_musa/custom_op_modules.py
+@@ -1,8 +1,15 @@
+ """Modules that must be imported before vLLM loads its AOT compile cache."""
+ 
++import importlib.util
+ from importlib import import_module
+ 
+-CUSTOM_OP_MODULES: tuple[str, ...] = (
++# TileLang-backed kernels are optional: Qwen3-TTS and most dense models do not
++# use them.  When tilelang is not installed, skip those modules instead of
++# failing plugin registration (the GDN path is also disabled in
++# model_executor/__init__.py).
++_HAS_TILELANG = importlib.util.find_spec("tilelang") is not None
++
++_CUSTOM_OP_MODULES: tuple[str, ...] = (
+     "vllm_musa.distributed.device_communicators.musa_jit_custom_all_reduce",
+     "vllm_musa.fused_allreduce_rmsnorm_ops",
+     "vllm_musa.jit_kernel.csrc.moe",
+@@ -19,6 +26,12 @@ CUSTOM_OP_MODULES: tuple[str, ...] = (
+     "vllm_musa.model_executor.layers.fused_moe.router.musa_router_gemm",
+ )
+ 
++CUSTOM_OP_MODULES = tuple(
++    module_name
++    for module_name in _CUSTOM_OP_MODULES
++    if _HAS_TILELANG or not module_name.startswith("vllm_musa.jit_kernel.tilelang.")
++)
++
+ 
+ def preload_custom_op_modules() -> None:
+     for module_name in CUSTOM_OP_MODULES:

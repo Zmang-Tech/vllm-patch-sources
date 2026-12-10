@@ -1,9 +1,16 @@
 # Patch reference
 
-The five patches in [`patches/`](../patches/README.md) are the complete delta
-between the pinned upstream revisions and the wheels shipped in
-`vllm-m1000-soc-patch-v0.0.2`. They are required for the M1000 MQ50 board
+The nine patches in [`patches/`](../patches/README.md) are the delta between the
+pinned upstream revisions and the wheels shipped in
+`vllm-m1000-soc-patch-v0.1.0`. They are required for the M1000 MQ50 board
 (MP22, 16 GiB unified memory); do not drop them when rebasing.
+
+| Group | Count | Bundled snapshot state |
+| --- | ---: | --- |
+| `patches/mate/` | 1 | applied |
+| `patches/vllm/` | 1 | applied |
+| `patches/vllm_musa/` | 3 | `0001`/`0002` already present upstream, `0003` applied by the script |
+| `patches/vllm_omni/` | 4 | `0001–0003` applied, `0004` applied by the script |
 
 ## Quick status report
 
@@ -12,9 +19,7 @@ between the pinned upstream revisions and the wheels shipped in
 ./scripts/apply_patches.sh --src-dir ./src --check
 ```
 
-Expected output for a fresh extraction of the bundled snapshots (all five
-patches are already applied; the vLLM-Omni snapshot is a pre-patched `v0.28.0`
-worktree whose inert `.git` gitfile the script moves aside while it runs):
+Expected output for a fresh extraction of the bundled snapshots:
 
 ```text
 == mate -> mate
@@ -23,84 +28,131 @@ worktree whose inert `.git` gitfile the script moves aside while it runs):
 == vllm -> vllm-musa-v028/third_party/vllm
   [skip] 0001-triton-attn-musa-native-kv-cache.patch (already applied)
 
+== vllm_musa -> vllm-musa-v028
+[info] ignoring inert git worktree file …/vllm-musa-v028/.git (gitdir: /root/Qwen3_TTS_Test/…)
+  [skip] 0001-gdn-import-optional-tilelang.patch (already applied)
+  [skip] 0002-preload-skip-missing-tilelang.patch (already applied)
+  [ok]   0003-python312-support.patch (applies cleanly)
+
 == vllm_omni -> vllm-omni-v028
 [info] ignoring inert git worktree file …/vllm-omni-v028/.git (gitdir: /root/Qwen3_TTS_Test/…)
-[info] …/vllm-omni-v028 is not a git repository; using the working tree as-is
   [skip] 0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch (already applied)
   [skip] 0002-qwen3-code-predictor-enforce-eager.patch (already applied)
   [skip] 0003-snake-activation-tl-and-eager-env.patch (already applied)
+  [ok]   0004-python310-strenum-compat.patch (applies cleanly)
 
 RESULT: OK (all patches apply to, or are already present in, the sources)
 ```
 
-The snapshots intentionally ship already patched, so `--check` reports
-“already applied” for all five patches. `apply_patches.sh` only changes files
-when it is pointed at a pristine tree (for example a fresh upstream checkout of
-vLLM-Omni `v0.28.0`); it is idempotent and restores the inert vLLM-Omni
-gitfile when it exits.
+`apply_patches.sh` handles the two inert vLLM-MUSA / vLLM-Omni `git worktree`
+gitfiles (they point at the build machine) by moving them aside for the duration
+of the run, and it sets `GIT_CEILING_DIRECTORIES` so the outer repository cannot
+confuse `git apply` when the sources are extracted under `./src`.
 
 ## 1. `mate/0001-mha-interface-mutlass-backend.patch`
 
 | Field | Value |
 | --- | --- |
-| Target | `MATE`, file `mate/mha_interface.py` (two signatures) |
+| Target | MATE `mate/mha_interface.py` (two signatures) |
 | Base | MATE `v0.2.7` (`e5d73e914fcb30aab915a12fae146d9d26357908`) |
 | Change | Default `backend` argument `"auto"` → `"mutlass"` |
 
-**Why:** On MP22 silicon (M1000 MQ50) the MATE `mubin` FMHA backend is not
-supported — `mubin` requires MP31. With `backend="auto"` the dispatcher picks
-`mubin` and attention fails at start-up. Pinning the default to `mutlass` makes
-every call site safe without touching callers.
+On MP22 silicon the MATE `mubin` FMHA backend is not supported — `mubin`
+requires MP31. With `backend="auto"` the dispatcher picks `mubin` and attention
+fails at start-up; pinning the default to `mutlass` makes every call site safe.
 
 ## 2. `vllm/0001-triton-attn-musa-native-kv-cache.patch`
 
 | Field | Value |
 | --- | --- |
-| Target | `vLLM`, file `vllm/v1/attention/backends/triton_attn.py` |
+| Target | vLLM `vllm/v1/attention/backends/triton_attn.py` |
 | Base | vLLM `v0.28.0` (`2cf0a6915ce544dc493a0990f2ea38d81601128a`) |
-| Change | Inside `TritonAttentionImpl.reshape_and_cache_flash`, on MUSA, call `vllm_musa`'s native `reshape_and_cache_flash` and return |
+| Change | On MUSA, `TritonAttentionImpl.reshape_and_cache_flash` calls `vllm_musa`'s native op and returns |
 
-**Why:** the Triton reshape-and-cache kernel is compiled into an instruction the
-MP22 MUSA driver rejects at runtime (`Triton Error [MUSA]: invalid argument`).
-The `vllm_musa` plug-in ships an equivalent native op; routing to it keeps the
+The Triton reshape-and-cache kernel is rejected by the MP22 MUSA driver
+(`Triton Error [MUSA]: invalid argument`). The native `vllm_musa` op keeps the
 `TRITON_ATTN` backend usable for Qwen3-TTS stage 0.
 
-## 3. `vllm_omni/0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch`
+## 3. `vllm_musa/0001-gdn-import-optional-tilelang.patch`
 
 | Field | Value |
 | --- | --- |
-| Target | vLLM-Omni `v0.28.0`, `qwen3_tts_code2wav.py` |
+| Target | `vllm_musa/model_executor/__init__.py` |
+| Base | vLLM-MUSA `v0.28.0-dev` |
+| Change | Import the Qwen3.5 GDN kernels in a `try/except` and log a warning when they fail |
+
+The GDN (linear-attention) kernels require TileLang. The board's Python 3.12
+wheelhouse does not ship TileLang, and a hard import would fail the whole
+plug-in. The bundled snapshot already carries this change (the patch is kept for
+traceability and for rebasing onto a pristine vLLM-MUSA tree).
+
+## 4. `vllm_musa/0002-preload-skip-missing-tilelang.patch`
+
+| Field | Value |
+| --- | --- |
+| Target | `vllm_musa/custom_op_modules.py` |
+| Base | vLLM-MUSA `v0.28.0-dev` |
+| Change | Filter the TileLang-backed modules out of `CUSTOM_OP_MODULES` when TileLang is not importable |
+
+Keeps plug-in registration working on an installation without TileLang; the
+bundled snapshot already carries this change.
+
+## 5. `vllm_musa/0003-python312-support.patch`
+
+| Field | Value |
+| --- | --- |
+| Target | `pyproject.toml` |
+| Base | vLLM-MUSA `v0.28.0-dev` |
+| Change | `requires-python = "==3.10.*"` → `">=3.10,<3.13"` |
+
+The board moved to CPython 3.12; the original pin made the `vllm_musa` wheel
+uninstallable. **Not pre-applied** — `apply_patches.sh` applies it to the
+bundled snapshot.
+
+## 6. `vllm_omni/0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch`
+
+| Field | Value |
+| --- | --- |
+| Target | `vllm_omni/model_executor/models/qwen3_tts/qwen3_tts_code2wav.py` |
 | Change | In `Qwen3TTSCode2Wav.load_weights`, close the primary weights iterator instead of draining it |
 
-**Why:** the primary iterator points at the full talker checkpoint; draining the
-mmap-backed safetensors generator reads the whole **3.57 GiB** checkpoint (stage
-1 logs a 3.57 GiB read) and evicts the talker's resident pages. On a 16 GiB
-shared-memory board that is enough to trigger the kernel OOM killer. Closing the
-iterator releases the underlying files without touching the data.
+The primary iterator points at the full talker checkpoint; draining the
+mmap-backed safetensors generator reads all **3.57 GiB** of it (stage 1 logs a
+3.57 GiB read) and evicts the talker's resident pages. On a 16 GiB board that
+triggers the kernel OOM killer. Closing the iterator releases the files without
+touching the data.
 
-## 4. `vllm_omni/0002-qwen3-code-predictor-enforce-eager.patch`
-
-| Field | Value |
-| --- | --- |
-| Target | vLLM-Omni `v0.28.0`, `qwen3_code_predictor.py` |
-| Change | In `CodePredictorWrapper._setup_compile`, honour `model_config.enforce_eager`: use `self.model.forward`, warm up buckets and return before any `torch.compile` setup |
-
-**Why:** the predictor's `torch.compile` adds a second Dynamo/Inductor working
-set on top of the talker. On the 16 GiB board that pushes the engine into OOM.
-This mirrors `--enforce-eager` for the predictor without touching the talker.
-
-## 5. `vllm_omni/0003-snake-activation-tl-and-eager-env.patch`
+## 7. `vllm_omni/0002-qwen3-code-predictor-enforce-eager.patch`
 
 | Field | Value |
 | --- | --- |
-| Target | vLLM-Omni `v0.28.0`, `snake_activation.py` |
-| Change | Import `triton` / `triton.language as tl` at module level (optional import) and gate the Triton path on `VLLM_OMNI_SNAKE_TRITON != "0"` |
+| Target | `vllm_omni/model_executor/models/common/qwen3_code_predictor.py` |
+| Change | In `CodePredictorWrapper._setup_compile`, honour `model_config.enforce_eager` and skip `torch.compile` |
 
-**Why:** `_triton_forward` resolves `tl` from the module globals, not from the
-local scope of `_init_triton`, so the JIT kernel raised `NameError: tl`. The
-module-level import fixes compilation. The env switch is the workaround for
-boards that cannot afford the ~1 GiB Triton compiler footprint for a tiny
-elementwise op (the validated M1000 run exports `VLLM_OMNI_SNAKE_TRITON=0`).
+The predictor's `torch.compile` adds a second Dynamo/Inductor working set on top
+of the talker, which pushes the 16 GiB board into OOM.
+
+## 8. `vllm_omni/0003-snake-activation-tl-and-eager-env.patch`
+
+| Field | Value |
+| --- | --- |
+| Target | `vllm_omni/model_executor/models/common/snake_activation.py` |
+| Change | Module-level optional `triton` / `triton.language as tl` import; gate the Triton path on `VLLM_OMNI_SNAKE_TRITON != "0"` |
+
+`_triton_forward` resolves `tl` from module globals, so the local import raised
+`NameError: tl`. The env switch keeps the Triton compiler (~1 GiB footprint) off
+the tiny elementwise op — the validated M1000 run exports
+`VLLM_OMNI_SNAKE_TRITON=0`.
+
+## 9. `vllm_omni/0004-python310-strenum-compat.patch`
+
+| Field | Value |
+| --- | --- |
+| Target | `vllm_omni/diffusion/data.py` |
+| Change | Replace `from enum import Enum, StrEnum` with an importable fallback class for Python 3.10 |
+
+The snapshot must remain importable on both supported interpreters (3.10 and
+3.12). **Not pre-applied** — `apply_patches.sh` applies it.
 
 ## Applying / rebasing
 
@@ -115,16 +167,15 @@ elementwise op (the validated M1000 run exports `VLLM_OMNI_SNAKE_TRITON=0`).
 ./scripts/apply_patches.sh --src-dir ./src
 ```
 
-The script detects patches that are already applied (reverse-apply check) and
-skips them, so it is safe to re-run. Target `cwd` for manual application:
+Manual `git apply -p1` roots:
 
 | Patch group | Run `git apply -p1` from |
 | --- | --- |
 | `patches/mate/*` | `src/mate/` (MATE repository root) |
 | `patches/vllm/*` | `src/vllm-musa-v028/third_party/vllm/` (vLLM repository root) |
-| `patches/vllm_omni/*` | `src/vllm-omni-v028/` (vLLM-Omni repository root; patches are already applied in the bundled snapshot) |
+| `patches/vllm_musa/*` | `src/vllm-musa-v028/` (vLLM-MUSA repository root) |
+| `patches/vllm_omni/*` | `src/vllm-omni-v028/` (vLLM-Omni repository root) |
 
-For a new board revision or a new upstream release, rebase the patches with
-`git format-patch -1 --stdout` from your working tree and keep the same
-`a/… b/…` layout. Mention the new hardware constraint in the commit message so
-the next engineer knows why the patch cannot be dropped.
+For a new board revision or upstream release, rebase the patches with
+`git format-patch -1 --stdout` from your working tree, keep the `a/… b/…` layout
+and mention the hardware/runtime constraint in the message.

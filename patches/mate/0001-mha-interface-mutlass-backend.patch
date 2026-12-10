@@ -1,6 +1,8 @@
+diff --git a/mate/mha_interface.py b/mate/mha_interface.py
+index a7cecbf..adba695 100644
 --- a/mate/mha_interface.py
 +++ b/mate/mha_interface.py
-@@ -354,7 +354,7 @@
+@@ -354,7 +354,7 @@ class FlashAttnVarlenFunc(torch.autograd.Function):
          deterministic: bool = False,
          sm_margin=0,
          return_softmax_lse: bool = False,
@@ -9,7 +11,7 @@
          cp_world_size: int = 1,
          cp_rank: int = 0,
          cp_tot_seqused_k: Optional[torch.Tensor] = None,
-@@ -650,7 +650,7 @@
+@@ -650,7 +650,7 @@ def flash_attn_varlen_func(
      deterministic: bool = False,
      sm_margin=0,
      return_softmax_lse: bool = False,

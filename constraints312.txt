@@ -1,0 +1,8 @@
+torch==2.11.0.post1+musa5.2.1mp22
+torch_musa==2.11.0.post1+musa5.2.1mp22
+torchvision==0.26.0.post1+musa5.2.1mp22
+torchaudio==2.11.0+musa5.2.1mp22
+numpy==1.26.4
+setuptools==80.10.2
+transformers==5.14.1
+click==8.4.2

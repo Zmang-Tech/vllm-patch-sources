@@ -9,13 +9,15 @@
 # Source layout expected under --src-dir (see scripts/fetch_sources.sh):
 #   src/mate/                                  MATE repository root
 #   src/vllm-musa-v028/third_party/vllm/       vLLM repository root
+#   src/vllm-musa-v028/                        vLLM-MUSA plug-in repository root
 #   src/vllm-omni-v028/                        vLLM-Omni repository root
 #
-# The bundled snapshots already contain the board patches. The script is
-# idempotent: a patch that is already applied (detected with
-# `git apply --reverse --check`) is skipped. If you point it at a git checkout
-# of vLLM-Omni instead, it first switches the tree to tag v0.28.0, because the
-# vllm_omni patches were generated against that release.
+# The bundled snapshots already contain the older patches; the Python 3.12 /
+# optional-TileLang patch set is applied by this script. It is idempotent: a
+# patch that is already applied (detected with `git apply --reverse --check`) is
+# skipped. If you point it at a git checkout of vLLM-Omni instead, it first
+# switches the tree to tag v0.28.0, because the vllm_omni patches were generated
+# against that release.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -64,14 +66,16 @@ fi
 declare -A GROUP_DIRS=(
     [mate]="mate"
     [vllm]="vllm-musa-v028/third_party/vllm"
+    [vllm_musa]="vllm-musa-v028"
     [vllm_omni]="vllm-omni-v028"
 )
 declare -A GROUP_NOTES=(
     [mate]="MATE repo root (patched snapshot)"
     [vllm]="vendored vLLM repo root (patched snapshot)"
-    [vllm_omni]="vLLM-Omni v0.28.0 snapshot (patches pre-applied)"
+    [vllm_musa]="vLLM-MUSA plug-in repo root (new Python 3.12 / optional-TileLang patches)"
+    [vllm_omni]="vLLM-Omni v0.28.0 snapshot (patches 0001-0003 pre-applied)"
 )
-GROUP_ORDER=(mate vllm vllm_omni)
+GROUP_ORDER=(mate vllm vllm_musa vllm_omni)
 
 if [[ $LIST_ONLY -eq 1 ]]; then
     printf '%-12s %-58s %s\n' "GROUP" "PATCH" "BASE"
@@ -95,6 +99,13 @@ if ! command -v git >/dev/null 2>&1; then
     echo "error: git is required to apply patches" >&2
     exit 2
 fi
+
+# The sources are commonly extracted into ./src inside this git repository.
+# Without a ceiling, git discovers the outer (SHA-256) repository from the
+# extracted tree and `git apply --check` then reports "Skipped patch" instead of
+# evaluating the patch. Stop repository discovery at --src-dir so the vendor
+# trees behave exactly like standalone checkouts.
+export GIT_CEILING_DIRECTORIES="${SRC_DIR}${GIT_CEILING_DIRECTORIES:+:${GIT_CEILING_DIRECTORIES}}"
 
 GIT_APPLY=(git -c core.autocrlf=false apply -p1)
 # Force LF semantics for every git call so the patches keep applying even on a
@@ -219,8 +230,11 @@ apply_group() {
         return 1
     fi
 
+    # Both vendor snapshots that are shipped as git worktrees contain an inert
+    # .git gitfile pointing at the build machine; neutralize it so git apply runs.
+    neutralize_inert_gitfile "$dir"
+
     if [[ "$group" == "vllm_omni" ]]; then
-        neutralize_inert_gitfile "$dir"
         if [[ $NO_CHECKOUT -eq 0 ]]; then
             prepare_omni_ref "$dir" "$OMNI_REF" || return 1
         fi

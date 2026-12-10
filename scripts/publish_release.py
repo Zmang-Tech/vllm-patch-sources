@@ -5,15 +5,19 @@ Uses only the standard library. The token comes from ``--token`` or the
 ``GITHUB_TOKEN`` / ``GH_TOKEN`` environment variable and needs ``contents:
 write`` permission on the repository.
 
-Typical use (large source archives are not in git, so they are uploaded
-separately from a machine that has them):
+Typical use (the source archives and the offline wheelhouse are not in git, so
+they are uploaded separately from a machine that has them):
 
     export GITHUB_TOKEN=...
-    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.0.2 --sources-only
+    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.1.0 --sources-only \
+        --extra dist/full/vllm-m1000-soc-patch-v0.1.0.zip \
+        --extra dist/full/vllm-m1000-soc-patch-v0.1.0.zip.sha256
 
-Full release (wheels + bundle + checksums + sources):
+Full release (repo bundle + checksums + sources + extras):
 
-    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.0.2
+    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.1.0 \
+        --extra dist/full/vllm-m1000-soc-patch-v0.1.0.zip \
+        --extra dist/full/vllm-m1000-soc-patch-v0.1.0.zip.sha256
 
 Use ``--dry-run`` to print the plan without touching the network.
 """
@@ -164,28 +168,37 @@ def delete_asset(gh: GitHub, asset_id: int, name: str) -> None:
         raise RuntimeError(f"cannot delete asset {name}: HTTP {status}")
 
 
-def plan_assets(root: Path, tag: str, sources_only: bool, include_wheels: bool) -> list[tuple[Path, str]]:
+def plan_assets(root: Path, tag: str, sources_only: bool,
+                extras: list[Path] | None = None) -> list[tuple[Path, str]]:
     """Return (local path, asset name) pairs.
 
-    Release asset names are unique, so the two SHA256SUMS files get a
-    directory prefix (``wheel-SHA256SUMS`` / ``source_codes-SHA256SUMS``).
+    Release asset names are unique, so the checksum files get a directory
+    prefix (``wheelhouse-SHA256SUMS`` / ``source_codes-SHA256SUMS``). The
+    wheelhouse itself is uploaded as a single tag bundle through ``--extra``
+    (built by ``scripts/package_tag_bundle.py``).
     """
     assets: list[tuple[Path, str]] = []
     sources = sorted((root / "source_codes").glob("*.tar.gz"))
     assets += [(path, path.name) for path in sources]
     if (root / "source_codes" / "SHA256SUMS").is_file():
         assets.append((root / "source_codes" / "SHA256SUMS", "source_codes-SHA256SUMS"))
-    if sources_only:
-        return assets
-    if include_wheels:
-        assets += [(path, path.name) for path in sorted((root / "wheel").glob("*.whl"))]
-        if (root / "wheel" / "SHA256SUMS").is_file():
-            assets.append((root / "wheel" / "SHA256SUMS", "wheel-SHA256SUMS"))
-    dist = root / "dist"
-    for name in [f"{tag}.zip", f"{tag}.zip.sha256"]:
-        if (dist / name).is_file():
-            assets.append((dist / name, name))
-    return assets
+    if (root / "wheel" / "SHA256SUMS").is_file():
+        assets.append((root / "wheel" / "SHA256SUMS", "wheelhouse-SHA256SUMS"))
+    if not sources_only:
+        dist = root / "dist"
+        for name in [f"{tag}-repo.zip", f"{tag}-repo.zip.sha256"]:
+            if (dist / name).is_file():
+                assets.append((dist / name, name))
+    for extra in extras or []:
+        path = Path(extra).expanduser().resolve()
+        if not path.is_file():
+            raise SystemExit(f"error: extra asset not found: {path}")
+        assets.append((path, path.name))
+    # Keep the first occurrence of each asset name (the caller controls order).
+    unique: dict[str, tuple[Path, str]] = {}
+    for path, name in assets:
+        unique.setdefault(name, (path, name))
+    return list(unique.values())
 
 
 def load_notes(root: Path, tag: str) -> str:
@@ -199,15 +212,16 @@ def load_notes(root: Path, tag: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--tag", required=True, help="release tag, e.g. vllm-m1000-soc-patch-v0.0.2")
+    parser.add_argument("--tag", required=True, help="release tag, e.g. vllm-m1000-soc-patch-v0.1.0")
     parser.add_argument("--repo", default=DEFAULT_REPO, help=f"owner/name (default: {DEFAULT_REPO})")
     parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"),
                         help="GitHub token (default: GITHUB_TOKEN / GH_TOKEN)")
     parser.add_argument("--notes-file", help="release notes markdown (default: docs/releases/v<version>.md)")
     parser.add_argument("--root", default=str(ROOT), help="repository root (default: this checkout)")
     parser.add_argument("--sources-only", action="store_true",
-                        help="only upload the large source archives and source checksums")
-    parser.add_argument("--no-wheels", action="store_true", help="do not upload the wheel files")
+                        help="upload the source archives + checksums only (plus any --extra assets)")
+    parser.add_argument("--extra", action="append", default=[],
+                        help="additional asset to upload (repeatable); use for dist/<tag>.zip and its checksum")
     parser.add_argument("--dry-run", action="store_true", help="print the plan without network access")
     args = parser.parse_args()
 
@@ -220,7 +234,7 @@ def main() -> int:
         notes = Path(args.notes_file).read_text(encoding="utf-8")
     else:
         notes = load_notes(root, args.tag)
-    assets = plan_assets(root, args.tag, args.sources_only, include_wheels=not args.no_wheels)
+    assets = plan_assets(root, args.tag, args.sources_only, extras=args.extra)
     if not assets:
         raise SystemExit("error: no assets found to upload")
 

@@ -1,0 +1,27 @@
+diff --git a/vllm_omni/diffusion/data.py b/vllm_omni/diffusion/data.py
+index 4c9c37c35..731a660c9 100644
+--- a/vllm_omni/diffusion/data.py
++++ b/vllm_omni/diffusion/data.py
+@@ -7,9 +7,21 @@ import os
+ import random
+ from collections.abc import Callable, Mapping
+ from dataclasses import dataclass, field, fields
+-from enum import Enum, StrEnum
++from enum import Enum
+ from typing import TYPE_CHECKING, Any
+ 
++try:
++    from enum import StrEnum
++except ImportError:  # Python 3.10 compatibility
++    class StrEnum(str, Enum):
++        def __str__(self) -> str:
++            return str(self.value)
++
++        @staticmethod
++        def _generate_next_value_(name, start, count, last_values):
++            return name.lower()
++
++
+ import diffusers
+ import huggingface_hub
+ import torch

@@ -59,17 +59,17 @@ def collect_files(root: Path) -> list[Path]:
             return
         selected.append(path)
 
-    for name in ["README.md", "README.zh-CN.md", "LICENSE", "CHANGELOG.md"]:
+    for name in ["README.md", "README.zh-CN.md", "LICENSE", "CHANGELOG.md",
+                 "constraints312.txt", "requirements312.txt"]:
         add(root / name)
-    for directory in ["docs", "patches", "models", "assets", "scripts", ".github"]:
+    for directory in ["docs", "patches", "models", "assets", "scripts", ".github", "musa_sdk"]:
         for path in sorted((root / directory).rglob("*")):
             add(path)
-    for path in sorted((root / "wheel").glob("*.whl")):
-        add(path)
+    # Wheel binaries are distributed as the release tag bundle built by
+    # scripts/package_tag_bundle.py; only the manifest and docs go into git.
     for name in ["wheel/SHA256SUMS", "wheel/README.md",
                  "source_codes/SHA256SUMS", "source_codes/README.md"]:
         add(root / name)
-    # Drop anything under docs/releases? No: release notes are part of the docs.
     unique = {}
     for path in selected:
         unique[path.relative_to(root).as_posix()] = path
@@ -78,9 +78,6 @@ def collect_files(root: Path) -> list[Path]:
 
 def build_bundle(root: Path, tag: str, outdir: Path) -> tuple[Path, str]:
     files = collect_files(root)
-    wheels = [p for p in files if p.suffix == ".whl"]
-    if len(wheels) != 4:
-        print(f"WARN: expected 4 wheels, found {len(wheels)}", file=sys.stderr)
 
     manifest_files = []
     for path in files:
@@ -94,7 +91,9 @@ def build_bundle(root: Path, tag: str, outdir: Path) -> tuple[Path, str]:
         "name": "vllm-patch-sources",
         "release": tag,
         "version": version,
-        "platform": "MUSA aarch64 / CPython 3.10 (M1000 MQ50)",
+        "platform": "MUSA aarch64 / CPython 3.12 (M1000 MQ50)",
+        "bundle_kind": "repo",
+        "wheelhouse": "distributed separately as the release tag bundle (scripts/package_tag_bundle.py)",
         "commit": git_commit(root),
         "files": manifest_files,
     }
@@ -124,7 +123,6 @@ def build_bundle(root: Path, tag: str, outdir: Path) -> tuple[Path, str]:
     print(f"sha256:   {checksum}")
     print(f"checksum: {checksum_file}")
     print(f"files:    {len(files)} + RELEASE_INFO.json")
-    print(f"wheels:   {', '.join(p.name for p in wheels)}")
     return bundle, checksum
 
 
@@ -134,7 +132,7 @@ def normalize_tag(version: str | None, tag: str | None) -> str:
             raise SystemExit(f"error: tag must start with {TAG_PREFIX!r}: {tag}")
         return tag
     if not version:
-        raise SystemExit("error: provide --version (e.g. 0.0.1) or --tag")
+        raise SystemExit("error: provide --version (e.g. 0.1.0) or --tag")
     version = version[1:] if version.startswith("v") else version
     if version.startswith(TAG_PREFIX[1:]):
         version = version[len(TAG_PREFIX) - 1:]
@@ -145,8 +143,8 @@ def normalize_tag(version: str | None, tag: str | None) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--version", help="release version, e.g. 0.0.2")
-    parser.add_argument("--tag", help="full release tag, e.g. vllm-m1000-soc-patch-v0.0.2")
+    parser.add_argument("--version", help="release version, e.g. 0.1.0")
+    parser.add_argument("--tag", help="full release tag, e.g. vllm-m1000-soc-patch-v0.1.0")
     parser.add_argument("--outdir", default=str(ROOT / "dist"), help="output directory (default: <repo>/dist)")
     parser.add_argument("--root", default=str(ROOT), help="repository root (default: this checkout)")
     args = parser.parse_args()

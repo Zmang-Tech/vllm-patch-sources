@@ -4,6 +4,10 @@ The `models/configs/` directory contains deploy configurations that were run on
 the board. A config is a vLLM-Omni multi-stage deploy file (YAML) plus the
 launch script used for the validation run.
 
+The runtime is the offline Python 3.12 / MUSA 5.2.1 wheelhouse from release
+`vllm-m1000-soc-patch-v0.1.0` — install it first with
+[`INSTALL.md`](INSTALL.md) before starting a model.
+
 ## Available recipes
 
 | Model | Directory | Stages | Status |

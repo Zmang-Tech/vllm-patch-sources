@@ -12,61 +12,65 @@
 
 <p align="center">
   <a href="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml/badge.svg?branch=vllm-patch-for-mthreads-m1000-soc"></a>
-  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.2"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.0.2-blue"></a>
-  <img alt="Python" src="https://img.shields.io/badge/python-3.10-blue">
+  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.0"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.1.0-blue"></a>
+  <img alt="Python" src="https://img.shields.io/badge/python-3.12-blue">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20aarch64-lightgrey">
-  <img alt="Backend" src="https://img.shields.io/badge/backend-MUSA%205.2.0-green">
+  <img alt="Backend" src="https://img.shields.io/badge/backend-MUSA%205.2.1-green">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-yellow.svg"></a>
 </p>
 
-A patch-and-build workspace for running [vLLM](https://github.com/vllm-project/vllm)
-and [vLLM-Omni](https://github.com/vllm-project/vllm-omni) on **Moore Threads
-M1000 SoC** development boards. It keeps the upstream vendor sources, the small
-set of board-specific patches, the prebuilt `aarch64` wheels and the validated
-multi-stage model deployment configs in one place, so a board can be
-provisioned from a single tagged release.
+An **offline-first** patch-and-build workspace for running
+[vLLM](https://github.com/vllm-project/vllm),
+[vLLM-Omni](https://github.com/vllm-project/vllm-omni) and the
+[Moore Threads MUSA](https://github.com/MooreThreads/vllm-musa) stack on
+**M1000 SoC** development boards. Each release ships the vendor sources, the
+board patches, the validated model deployment configs **and a complete Python
+3.12 wheelhouse**, so a board without network access can be provisioned from a
+single tag bundle.
 
-The current release line is `vllm-m1000-soc-patch-v0.0.2` on branch
+The current release is `vllm-m1000-soc-patch-v0.1.0` on branch
 [`vllm-patch-for-mthreads-m1000-soc`](https://github.com/Zmang-Tech/vllm-patch-sources/tree/vllm-patch-for-mthreads-m1000-soc).
 
 ## What this repository contains
 
 | Directory | Purpose |
 | --- | --- |
-| [`patches/`](patches/README.md) | Board-specific patches for MATE, vLLM and vLLM-Omni (5 patches, each generated against a pinned upstream revision) |
-| [`source_codes/`](source_codes/README.md) | Vendor source snapshots used for the build (MATE `v0.2.7`, vLLM-MUSA `v0.28.0-dev` + vendored vLLM `v0.28.0`, vLLM-Omni `v0.28.0` already carrying the board patches); archives live in the release assets |
-| [`wheel/`](wheel/README.md) | Prebuilt wheels for the MUSA / `aarch64` / CPython 3.10 stack, with `SHA256SUMS` |
-| [`models/`](models/README.md) | Validated deployment configs and launch scripts (currently Qwen3-TTS VoiceDesign) |
+| [`patches/`](patches/README.md) | Board-specific patches for MATE, vLLM, vLLM-MUSA and vLLM-Omni (9 patches in 4 groups) |
+| [`source_codes/`](source_codes/README.md) | Vendor source snapshots (MATE `v0.2.7`, vLLM-MUSA `v0.28.0-dev` + vendored vLLM `v0.28.0`, vLLM-Omni `v0.28.0`); archives are release assets |
+| [`wheel/`](wheel/README.md) | Tracked **wheelhouse manifest** (`SHA256SUMS`, 206 wheels + `libs/`); the 865 MiB wheelhouse itself is the release tag bundle |
+| [`requirements312.txt`](requirements312.txt), [`constraints312.txt`](constraints312.txt) | Python 3.12 dependency list and torch/MUSA stack pins for the offline wheelhouse |
+| [`musa_sdk/`](musa_sdk/) | MUSA SDK / clang compatibility shim (`new`, `crt/host_defines.h`) used when compiling kernels from source |
+| [`models/`](models/README.md) | Validated vLLM-Omni deployment configs and launch scripts |
 | [`assets/`](assets/) | Images used by the documentation |
-| [`scripts/`](scripts/) | Fetch, patch, build, package and release automation |
+| [`scripts/`](scripts/) | Fetch, patch, package, validate and publish automation |
 | [`docs/`](docs/) | Install, patch, model, build and release guides |
-| `.github/workflows/` | CI (validation + release packaging) and on-demand source verification |
+| `.github/workflows/` | CI (validation), tag-driven release and source/patch verification |
 
-### Pipeline at a glance
+### Delivery model
 
 ```mermaid
 flowchart LR
-    subgraph Upstream["Upstream vendor sources"]
-        M["MATE v0.2.7"]
-        V["vLLM v0.28.0<br/>(vendored in vLLM-MUSA)"]
-        O["vLLM-Omni v0.28.0"]
-        MU["vLLM-MUSA v0.28.0-dev"]
+    subgraph Repo["git repository (small)"]
+        P["patches/ (9)"]
+        S["source_codes + SHA256SUMS"]
+        M["models/ + docs/ + scripts/"]
+        W["wheel/SHA256SUMS (manifest)"]
     end
-    subgraph Patch["Board adaptation (this repo)"]
-        P["patches/<br/>mate · vllm · vllm_omni"]
-    end
-    subgraph Build["Wheel build (MUSA aarch64, CPython 3.10)"]
-        W["wheel/*.whl<br/>mate · vllm · vllm_musa · vllm_omni"]
+    subgraph Release["release vllm-m1000-soc-patch-v0.1.0"]
+        B["tag bundle .zip: repo + 206 whls + libs (~866 MiB)"]
+        R["repo-only .zip (docs/scripts)"]
+        SRC["3 vendor source archives"]
     end
     subgraph Board["M1000 MQ50 (MP22, 16 GiB)"]
-        S["vllm-omni serve<br/>Qwen3-TTS VoiceDesign"]
+        I["python3.12 -m pip --no-index --find-links wheel"]
+        E["vllm-omni serve (Qwen3-TTS)"]
     end
-    M --> P
-    V --> P
-    O --> P
-    MU --> W
-    P --> W
-    W --> S
+    P --> B
+    S --> SRC
+    W --> B
+    B --> I
+    SRC --> P
+    I --> E
 ```
 
 ## Verified configuration
@@ -75,20 +79,22 @@ flowchart LR
 | --- | --- |
 | Board | Moore Threads **M1000 MQ50** (MP22), `mtgpu` / `mt-igpu`, **16 GiB unified memory** |
 | CPU / OS | Linux `aarch64`, Ubuntu 22.04 userspace |
-| MUSA stack | MUSA **5.2.0**, PyTorch / `torch_musa` **2.11.0.post2**, `torchada` 0.1.95 |
-| Python | CPython **3.10** |
-| Engine | vLLM `0.28.1.dev0`, vLLM-MUSA plugin `0.1.28`, vLLM-Omni `0.28.0+musa`, MATE `0.2.7` |
+| MUSA stack | MUSA **5.2.1** (MP22), PyTorch / `torch_musa` **2.11.0.post1+musa5.2.1mp22**, `torchada` 0.1.95 |
+| Python | CPython **3.12** |
+| Accelerator libs | `triton_musa 3.2.0+musa5.2.1`, `flash_attn_3` / `flash_mla` / `flashinfer_python` / `sageattention` / `deep_gemm` `0.2.7+musa` |
+| Engine | vLLM `0.28.1.dev0+g2cf0a6915.d20261210` (cp312), vLLM-MUSA `0.1.28` (cp312), vLLM-Omni `0.28.0+musa`, MATE `0.2.7` + `mate_mubin 0.2.7` |
 | Workload | Qwen3-TTS VoiceDesign, two-stage talker → code2wav, `TRITON_ATTN`, `enforce_eager` |
 
 ### Measured run (Qwen3-TTS VoiceDesign)
 
 ![vLLM-Omni Qwen3-TTS VoiceDesign request statistics on the M1000 SoC board](assets/qwen3_tts_voice_design_omni.png)
 
-The screenshot above is the server log of a `POST /v1/audio/speech` request on
-the board (VoiceDesign model, `stream=false`):
+The screenshot is the server log of a `POST /v1/audio/speech` request on the
+board (VoiceDesign model, `stream=false`), recorded on the earlier CPython 3.10
+stack with the same deployment configuration:
 
 * **13.44 s** of 24 kHz audio (322,560 frames) returned in **645,164 bytes** WAV
-* end-to-end **102.4 s** for the first request (includes warm-up/compile), stage 0
+* end-to-end **102.4 s** for the first request (includes warm-up/compile); stage 0
   TTFT 662.6 ms, stage 1 TTFT 1,253.6 ms
 * HTTP 200 from `http://127.0.0.1:7070/v1/audio/speech`
 * both stages stay inside the 16 GiB unified memory budget with the low-memory
@@ -96,46 +102,51 @@ the board (VoiceDesign model, `stream=false`):
 
 ## Quick start
 
-### 1. Get the release assets
+### 1. Get the release
 
 ```bash
-export RELEASE_TAG=vllm-m1000-soc-patch-v0.0.2
+export RELEASE_TAG=vllm-m1000-soc-patch-v0.1.0
 git clone --branch vllm-patch-for-mthreads-m1000-soc \
   https://github.com/Zmang-Tech/vllm-patch-sources.git
 cd vllm-patch-sources
-git checkout "${RELEASE_TAG}"          # the tag archive contains wheel/ as well
+git checkout "${RELEASE_TAG}"
+
+# Offline-ready bundle (~866 MiB, includes the complete wheelhouse)
+gh release download "${RELEASE_TAG}" --repo Zmang-Tech/vllm-patch-sources \
+  --pattern "${RELEASE_TAG}.zip" --pattern "${RELEASE_TAG}.zip.sha256"
+sha256sum -c "${RELEASE_TAG}.zip.sha256"
+unzip "${RELEASE_TAG}.zip"
+cd "${RELEASE_TAG}"
+
+# Vendor sources (for rebuilding) are separate assets
+./scripts/fetch_sources.sh
 ```
 
-Download the source snapshots (they are too large to commit to git):
+### 2. Install on the board (offline)
+
+The wheelhouse in `wheel/` contains every wheel required by
+[`requirements312.txt`](requirements312.txt). The torch/MUSA stack is pinned by
+[`constraints312.txt`](constraints312.txt).
 
 ```bash
-./scripts/fetch_sources.sh             # -> source_codes/*.tar.gz, verifies SHA256SUMS
-```
+python3.12 -m pip install --no-index --find-links wheel -c constraints312.txt \
+  torch==2.11.0.post1+musa5.2.1mp22 \
+  torch_musa==2.11.0.post1+musa5.2.1mp22 \
+  torchvision==0.26.0.post1+musa5.2.1mp22 \
+  torchaudio==2.11.0+musa5.2.1mp22
 
-Or grab every artifact from the release page with the GitHub CLI:
+python3.12 -m pip install --no-index --find-links wheel -c constraints312.txt \
+  -r requirements312.txt
 
-```bash
-gh release download "${RELEASE_TAG}" --repo Zmang-Tech/vllm-patch-sources
-```
+python3.12 -m pip install --no-index --find-links wheel --no-deps \
+  mate-0.2.7-py3-none-any.whl mate_mubin-0.2.7-py3-none-any.whl \
+  vllm-0.28.1.dev0+*.whl vllm_musa-0.1.28-*.whl vllm_omni-0.28.0+musa-py3-none-any.whl
 
-### 2. Install the wheels on the board
-
-The MUSA PyTorch stack (`torch` / `torch_musa` 2.11.0.post2, MUSA 5.2.0) must
-already be installed and visible in the image. Then install the four wheels in
-this order, always with `--no-deps`:
-
-```bash
-python -m pip install --no-deps ./wheel/mate-0.2.7-py3-none-any.whl
-python -m pip install --no-deps ./wheel/vllm-0.28.1.dev0+g2cf0a6915.d20261209.empty-cp310-cp310-linux_aarch64.whl
-python -m pip install --no-deps ./wheel/vllm_musa-0.1.28-cp310-cp310-linux_aarch64.whl
-python -m pip install --no-deps ./wheel/vllm_omni-0.28.0+musa-py3-none-any.whl
-
-cd wheel && sha256sum -c SHA256SUMS && cd ..
 python -c "from vllm_musa import musa_platform_plugin; print('MUSA plugin loaded')"
 ```
 
-Detailed prerequisites, environment variables and troubleshooting live in
-[`docs/INSTALL.md`](docs/INSTALL.md).
+Full prerequisites, the optional `wheel/libs` `libstdc++` setup and
+troubleshooting are in [`docs/INSTALL.md`](docs/INSTALL.md).
 
 ### 3. Serve a model
 
@@ -143,7 +154,7 @@ Detailed prerequisites, environment variables and troubleshooting live in
 export MUSA_VISIBLE_DEVICES=0
 export VLLM_WORKER_MULTIPROC_METHOD=spawn
 export VLLM_PLUGINS=musa,musa_custom_ops
-export VLLM_OMNI_SNAKE_TRITON=0      # patch vllm_omni/0003: keep Triton off the tiny Snake op
+export VLLM_OMNI_SNAKE_TRITON=0      # keep the Triton Snake kernel off the eager path
 
 cd models/configs/Qwen3-TTS-VoiceDesign
 # edit the model path in run_tts.sh, then:
@@ -151,7 +162,7 @@ bash run_tts.sh
 ```
 
 The server listens on `http://0.0.0.0:7070` and exposes the vLLM-Omni
-OpenAI-compatible API. Synthesize speech with:
+OpenAI-compatible API:
 
 ```bash
 curl -s http://127.0.0.1:7070/v1/audio/speech \
@@ -163,85 +174,78 @@ curl -s http://127.0.0.1:7070/v1/audio/speech \
       }' --output hello.wav
 ```
 
-Voice-design fields (voice description / reference audio) depend on the
-checkpoint variant; see [`docs/MODELS.md`](docs/MODELS.md) for the exact request
-shape used in the validated run.
+The deploy config, overrides and acceptance procedure are in
+[`docs/MODELS.md`](docs/MODELS.md).
 
-The deploy config, the exact overrides used for the validated run and the
-latency expectations are documented in [`docs/MODELS.md`](docs/MODELS.md).
-
-### 4. Apply the patches yourself (optional)
+### 4. Rebuild from vendor sources (optional)
 
 ```bash
 ./scripts/fetch_sources.sh --extract ./src
-./scripts/apply_patches.sh --src-dir ./src --check   # report only
-./scripts/apply_patches.sh --src-dir ./src           # apply what is missing
+./scripts/apply_patches.sh --src-dir ./src --check   # read-only report
+./scripts/apply_patches.sh --src-dir ./src           # apply the two missing patches
 ```
 
-Each patch, its upstream base revision and its status against the bundled
-snapshots is listed in [`patches/README.md`](patches/README.md) and
-[`docs/PATCHES.md`](docs/PATCHES.md). The script is idempotent and checks the
-`v0.28.0` tag out of the bundled vLLM-Omni clone when needed.
-
-### 5. Rebuild the wheels (optional)
-
-The shipped wheels are the canonical artifacts; rebuilding needs the vendor
-MUSA toolchain. See [`docs/BUILD.md`](docs/BUILD.md) and
-`./scripts/build_wheels.sh --help`.
+Nine patches in four groups are documented in [`patches/README.md`](patches/README.md).
+The bundled snapshots already carry seven of them; `vllm_musa/0003` and
+`vllm_omni/0004` are applied by the script. Rebuilding the wheels needs the
+vendor MUSA toolchain — see [`docs/BUILD.md`](docs/BUILD.md).
 
 ## Patches at a glance
 
-| Patch | Target | Problem solved |
+| Group / patch | Target | Problem solved |
 | --- | --- | --- |
-| [`mate/0001-mha-interface-mutlass-backend.patch`](patches/mate/0001-mha-interface-mutlass-backend.patch) | `mate/mha_interface.py` | MP22 board: pin MATE attention to `mutlass`, because `mubin` needs MP31 |
-| [`vllm/0001-triton-attn-musa-native-kv-cache.patch`](patches/vllm/0001-triton-attn-musa-native-kv-cache.patch) | `vllm/v1/attention/backends/triton_attn.py` | Use the native MUSA reshape-and-cache op; the Triton kernel is rejected by the MP22 driver |
-| [`vllm_omni/0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch`](patches/vllm_omni/0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch) | `qwen3_tts_code2wav.py` | Do not drain the 3.57 GiB talker checkpoint generator while loading the decoder |
-| [`vllm_omni/0002-qwen3-code-predictor-enforce-eager.patch`](patches/vllm_omni/0002-qwen3-code-predictor-enforce-eager.patch) | `qwen3_code_predictor.py` | Honour `--enforce-eager`; avoid a second Dynamo/Inductor working set |
-| [`vllm_omni/0003-snake-activation-tl-and-eager-env.patch`](patches/vllm_omni/0003-snake-activation-tl-and-eager-env.patch) | `snake_activation.py` | Import `triton.language` at module level and add `VLLM_OMNI_SNAKE_TRITON=0` opt-out |
+| `mate/0001` | `mate/mha_interface.py` | MP22: pin MATE attention to `mutlass` (`mubin` needs MP31) |
+| `vllm/0001` | `vllm/v1/attention/backends/triton_attn.py` | Native MUSA KV-cache reshape; the Triton kernel is rejected on MP22 |
+| `vllm_musa/0001` | `vllm_musa/model_executor/__init__.py` | Import Qwen3.5 GDN kernels optionally (TileLang may be absent) |
+| `vllm_musa/0002` | `vllm_musa/custom_op_modules.py` | Skip missing TileLang modules during custom-op preload |
+| `vllm_musa/0003` | `pyproject.toml` | Allow Python 3.12 (`requires-python >=3.10,<3.13`) |
+| `vllm_omni/0001` | `qwen3_tts_code2wav.py` | Do not drain the 3.57 GiB talker checkpoint generator |
+| `vllm_omni/0002` | `qwen3_code_predictor.py` | Honour `--enforce-eager` in the code predictor |
+| `vllm_omni/0003` | `snake_activation.py` | Module-level `triton.language` import + `VLLM_OMNI_SNAKE_TRITON=0` |
+| `vllm_omni/0004` | `vllm_omni/diffusion/data.py` | `StrEnum` fallback for Python 3.10 compatibility |
 
 ## Releases and versioning
 
 | Item | Value |
 | --- | --- |
 | Branch | `vllm-patch-for-mthreads-m1000-soc` |
-| Release tag | `vllm-m1000-soc-patch-v0.0.2` |
-| Tag archive | `vllm-m1000-soc-patch-v0.0.2.zip` (contains `wheel/*.whl`, patches, model configs, docs) |
-| Release page | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.2> |
+| Release tag | `vllm-m1000-soc-patch-v0.1.0` |
+| Full tag bundle | `vllm-m1000-soc-patch-v0.1.0.zip` (~866 MiB: repo + wheelhouse) |
+| Repo bundle | `vllm-m1000-soc-patch-v0.1.0-repo.zip` (docs, patches, scripts, manifests) |
+| Release page | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.0> |
 
-The release attaches the four wheels, the bundled
-`vllm-m1000-soc-patch-v0.0.2.zip`, the `SHA256SUMS` files and the three large
-source archives. [`docs/RELEASE.md`](docs/RELEASE.md) documents the naming
-scheme and the publishing steps; `scripts/publish_release.py` automates them.
-
-`vllm-m1000-soc-patch-v0.0.2` rebuilds all four wheels from the refreshed,
-already-patched vendor snapshots (the vLLM-Omni archive is now a pre-patched
-`v0.28.0` worktree at version `0.28.0+musa`). The earlier
-`vllm-m1000-soc-patch-v0.0.1` tag and release are kept immutable for
-reproducibility; see [`CHANGELOG.md`](CHANGELOG.md).
+Earlier `v0.0.1` / `v0.0.2` tags were removed; `v0.1.0` is the single supported
+release. The wheel binaries are too large for git (two files exceed GitHub's
+100 MiB limit), so they are distributed through the tag bundle and the tracked
+[`wheel/SHA256SUMS`](wheel/SHA256SUMS) manifest. The publishing steps are in
+[`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Continuous integration
 
 | Workflow | Trigger | What it checks |
 | --- | --- | --- |
-| [`ci.yml`](.github/workflows/ci.yml) | push / pull request | repository layout, README ↔ docs links, wheel metadata + checksums, patch syntax, YAML configs, shell scripts, and builds the release bundle as an artifact |
-| [`release.yml`](.github/workflows/release.yml) | tag `vllm-m1000-soc-patch-*` | re-runs validation, builds `vllm-m1000-soc-patch-<version>.zip` and publishes the GitHub release with the wheels |
-| [`verify-sources.yml`](.github/workflows/verify-sources.yml) | manual dispatch | downloads the release source archives and proves the patches apply to them |
+| [`ci.yml`](.github/workflows/ci.yml) | push / pull request | repository layout, README ↔ docs links, wheelhouse manifest + key wheel metadata, patch syntax, YAML configs, shell scripts, and the repo bundle build |
+| [`release.yml`](.github/workflows/release.yml) | tag `vllm-m1000-soc-patch-*` | re-runs validation, publishes the release with the repo bundle and checksum manifests |
+| [`verify-sources.yml`](.github/workflows/verify-sources.yml) | manual dispatch | downloads the release source archives and verifies all nine patches against them |
 
 Runtime validation (booting the engine, synthesizing audio) can only run on the
-M1000 board; the repository therefore ships `docs/MODELS.md` as the manual
-acceptance procedure.
+M1000 board; [`docs/MODELS.md`](docs/MODELS.md) is the manual acceptance
+procedure.
 
 ## Repository layout
 
 ```text
 vllm-patch-sources/
 ├── assets/                      # documentation images
+├── constraints312.txt           # torch/MUSA stack pins for the offline wheelhouse
+├── requirements312.txt          # Python 3.12 dependency list
 ├── docs/                        # install / patches / models / build / release guides
 ├── models/                      # validated deploy configs + launch scripts
-├── patches/                     # board-specific patches (mate, vllm, vllm_omni)
-├── scripts/                     # fetch / patch / build / validate / package / publish
+├── musa_sdk/                    # MUSA SDK / clang compatibility shim
+├── patches/                     # 9 board patches (mate, vllm, vllm_musa, vllm_omni)
+├── scripts/                     # fetch / patch / package / validate / publish
 ├── source_codes/                # source snapshot documentation + SHA256SUMS
-├── wheel/                       # prebuilt aarch64 wheels + SHA256SUMS
+├── wheel/                       # wheelhouse manifest + README (binaries in release)
 ├── README.md                    # this file
 ├── README.zh-CN.md              # 简体中文
 ├── CHANGELOG.md
@@ -253,28 +257,28 @@ vllm-patch-sources/
 
 | Symptom | Likely cause / fix |
 | --- | --- |
-| `Triton Error [MUSA]: invalid argument` while decoding | Missing `patches/vllm/0001`; the Triton KV-cache kernel cannot run on MP22 |
-| `mubin` / FMHA failure at startup | MATE picked the `mubin` backend; apply `patches/mate/0001` (MP22 needs `mutlass`) |
+| `No matching distribution found` during the offline install | A requirement was resolved outside `wheel/`; use `--no-index --find-links wheel` and the pinned `constraints312.txt` |
+| `ImportError: GLIBCXX_3.4.xx not found` | Board `libstdc++` is older than the wheelhouse; add `wheel/libs` to `LD_LIBRARY_PATH` (see [`docs/INSTALL.md`](docs/INSTALL.md)) |
+| `requires-python ==3.10.*` when installing vLLM-MUSA | You are on the old wheelhouse; v0.1.0 ships `vllm_musa` cp312 wheels |
+| `Triton Error [MUSA]: invalid argument` while decoding | Missing `patches/vllm/0001` |
+| `mubin` / FMHA failure at startup | MATE selected `mubin`; apply `patches/mate/0001` (MP22 needs `mutlass`) |
+| `mubin`/TileLang warnings about Qwen3.5 GDN | Expected when TileLang is absent; the plug-in skips those kernels (`vllm_musa/0001-0002`) |
 | `EngineDeadError` or kernel OOM kill during startup | Automatic KV pool too large on 16 GiB unified memory; keep `kv_cache_memory_bytes` pinned (64 MiB for stage 0) |
-| Very slow first TTS request | Expected: compile/warm-up on first request; later requests reuse graphs |
 | TTS output empty / HTTP 400 | Ensure `min_tokens: 2` for the talker stage (committed in the deploy YAML) |
-| `NameError: tl` from the Snake kernel | Apply `patches/vllm_omni/0003` and/or export `VLLM_OMNI_SNAKE_TRITON=0` |
-| pip tries to install CUDA PyTorch | Always install these wheels with `--no-deps`; use the MUSA package index for the torch stack |
 
 ## Contributing
 
-Board-specific fixes are welcome. Please read
-[`patches/README.md`](patches/README.md) for the patch conventions and
-[`docs/RELEASE.md`](docs/RELEASE.md) for the release process. New deployment
-recipes go to `models/configs/<Model>/` together with a measured run.
+Board-specific fixes are welcome. Read [`patches/README.md`](patches/README.md)
+for the patch conventions and [`docs/RELEASE.md`](docs/RELEASE.md) for the
+release process. New deployment recipes go to `models/configs/<Model>/` with a
+measured run.
 
 ## License
 
 This repository is released under the [MIT License](LICENSE). The vendor sources
-and wheels in the release assets keep their own licenses:
-MATE and vLLM-MUSA are Apache-2.0, vLLM and vLLM-Omni are Apache-2.0, and
-PyTorch / `torch_musa` are BSD-style. Review those licenses before
-redistributing the binaries.
+and wheels keep their own licenses: MATE and vLLM-MUSA are Apache-2.0, vLLM and
+vLLM-Omni are Apache-2.0, and PyTorch / `torch_musa` are BSD-style. Review those
+licenses before redistributing the binaries.
 
 ## Acknowledgements
 
@@ -284,4 +288,3 @@ Upstream projects: [vLLM](https://github.com/vllm-project/vllm),
 [MATE](https://github.com/MooreThreads/mate),
 [torch_musa](https://github.com/MooreThreads/torch_musa) and
 [torchada](https://github.com/MooreThreads/torchada).
-Thanks to the Moore Threads and vLLM communities for the MUSA stack.

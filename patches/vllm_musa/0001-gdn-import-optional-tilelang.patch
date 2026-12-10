@@ -1,0 +1,20 @@
+diff --git a/vllm_musa/model_executor/__init__.py b/vllm_musa/model_executor/__init__.py
+index 01ec97b0..ac393fe1 100644
+--- a/vllm_musa/model_executor/__init__.py
++++ b/vllm_musa/model_executor/__init__.py
+@@ -6,7 +6,14 @@ import vllm_musa.model_executor.layers.fused_moe.router.grouped_topk_router
+ import vllm_musa.model_executor.layers.fused_moe.unquantized_fused_moe_method
+ import vllm_musa.model_executor.layers.layernorm
+ import vllm_musa.model_executor.layers.linear  # noqa: E402,F401
+-import vllm_musa.model_executor.layers.mamba.gdn.qwen_gdn_linear_attn
++
++try:
++    import vllm_musa.model_executor.layers.mamba.gdn.qwen_gdn_linear_attn  # noqa: F401
++except Exception as _gdn_err:
++    import logging
++
++    logging.getLogger(__name__).warning("MUSA GDN (Qwen3.5) disabled: %s", _gdn_err)
++
+ import vllm_musa.model_executor.layers.quantization.fp8
+ import vllm_musa.model_executor.layers.quantization.input_quant_fp8
+ import vllm_musa.model_executor.layers.quantization.utils.fp8_utils

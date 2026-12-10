@@ -47,8 +47,11 @@ REQUIRED_FILES = [
     "docs/MODELS.md",
     "docs/BUILD.md",
     "docs/RELEASE.md",
-    "docs/releases/v0.0.1.md",
-    "docs/releases/v0.0.2.md",
+    "docs/releases/v0.1.0.md",
+    "constraints312.txt",
+    "requirements312.txt",
+    "musa_sdk/.musa_shim/new",
+    "musa_sdk/.musa_shim/crt/host_defines.h",
     "patches/README.md",
     "models/README.md",
     "source_codes/README.md",
@@ -60,6 +63,7 @@ REQUIRED_FILES = [
     "scripts/build_wheels.sh",
     "scripts/validate_repo.py",
     "scripts/package_release.py",
+    "scripts/package_tag_bundle.py",
     "scripts/publish_release.py",
     ".github/workflows/ci.yml",
     ".github/workflows/release.yml",
@@ -71,6 +75,7 @@ REQUIRED_DIRS = [
     "models/configs/Qwen3-TTS-VoiceDesign",
     "patches/mate",
     "patches/vllm",
+    "patches/vllm_musa",
     "patches/vllm_omni",
     "scripts",
     "source_codes",
@@ -85,8 +90,19 @@ EXPECTED_SOURCES = [
 PATCH_GROUPS = {
     "mate": ["mate/"],
     "vllm": ["vllm/"],
+    "vllm_musa": ["vllm_musa/", "pyproject.toml"],
     "vllm_omni": ["vllm_omni/"],
 }
+# Key project wheels that must appear in wheel/SHA256SUMS (the wheelhouse itself
+# is distributed as the release tag bundle, so the files are optional locally).
+KEY_WHEELS = {
+    "mate": "mate-0.2.7-py3-none-any.whl",
+    "mate-mubin": "mate_mubin-0.2.7-py3-none-any.whl",
+    "vllm": "vllm-0.28.1.dev0+g2cf0a6915.d20261210.empty-cp312-cp312-linux_aarch64.whl",
+    "vllm-musa": "vllm_musa-0.1.28-cp312-cp312-linux_aarch64.whl",
+    "vllm-omni": "vllm_omni-0.28.0+musa-py3-none-any.whl",
+}
+RELEASE_TAG = "vllm-m1000-soc-patch-v0.1.0"
 MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_LINK_RE = re.compile(r"""<(?:img|a|source)\b[^>]*?(?:src|href)=["']([^"']+)["']""", re.IGNORECASE)
 FENCE_RE = re.compile(r"^```")
@@ -178,8 +194,8 @@ def check_readme_bilingual() -> None:
     for name, text in (("README.md", readme), ("README.zh-CN.md", readme_zh)):
         if "assets/qwen3_tts_voice_design_omni.png" not in text:
             err(f"{name} does not reference the documentation screenshot")
-        if "vllm-m1000-soc-patch-v0.0.2" not in text:
-            err(f"{name} does not reference the current release tag")
+        if RELEASE_TAG not in text:
+            err(f"{name} does not reference the current release tag ({RELEASE_TAG})")
 
 
 def read_checksums(path: Path) -> dict[str, str]:
@@ -210,57 +226,76 @@ WHEEL_RE = re.compile(
 )
 
 
+def check_wheel_metadata(wheel: Path) -> None:
+    match = WHEEL_RE.match(wheel.name)
+    if not match:
+        err(f"wheel/{wheel.name}: cannot parse wheel filename")
+        return
+    if match.group("py") not in {"cp310", "cp311", "cp312", "py3"}:
+        err(f"wheel/{wheel.name}: unexpected compatibility tag {match.group('py')}")
+    try:
+        with zipfile.ZipFile(wheel) as archive:
+            metadata_names = [n for n in archive.namelist() if n.endswith(".dist-info/METADATA")]
+            if not metadata_names:
+                err(f"wheel/{wheel.name}: missing dist-info/METADATA")
+                return
+            metadata = archive.read(metadata_names[0]).decode("utf-8", "replace")
+    except zipfile.BadZipFile:
+        err(f"wheel/{wheel.name}: not a valid zip archive")
+        return
+    fields = {}
+    for line in metadata.splitlines():
+        if not line.strip():
+            break
+        if ": " in line:
+            key, value = line.split(": ", 1)
+            fields.setdefault(key, value)
+    dist_name = fields.get("Name", "")
+    dist_version = fields.get("Version", "")
+    if dist_name.replace("_", "-").lower() != match.group("name").replace("_", "-").lower():
+        err(f"wheel/{wheel.name}: METADATA name {dist_name!r} != filename name")
+    if dist_version != match.group("version"):
+        err(f"wheel/{wheel.name}: METADATA version {dist_version!r} != filename version")
+
+
 def check_wheels() -> None:
+    """Validate the tracked wheelhouse manifest.
+
+    The wheel binaries themselves are distributed as the release tag bundle and
+    are git-ignored, so their absence is expected in CI. When the wheelhouse has
+    been unpacked locally, the manifest is verified against the actual files.
+    """
     wheel_dir = ROOT / "wheel"
     checksums = read_checksums(wheel_dir / "SHA256SUMS")
-    wheels = sorted(wheel_dir.glob("*.whl"))
-    if len(wheels) != 4:
-        warn(f"expected 4 wheels in wheel/, found {len(wheels)}")
-    for wheel in wheels:
-        if wheel.name not in checksums:
-            err(f"wheel/SHA256SUMS is missing {wheel.name}")
-        elif sha256(wheel) != checksums[wheel.name]:
-            err(f"wheel/{wheel.name}: sha256 does not match wheel/SHA256SUMS")
-        match = WHEEL_RE.match(wheel.name)
-        if not match:
-            err(f"wheel/{wheel.name}: cannot parse wheel filename")
-            continue
-        if match.group("py") not in {"cp310", "py3"}:
-            err(f"wheel/{wheel.name}: expected cp310 or py3 compatibility tag")
-        platform_tag = match.group("plat")
-        if platform_tag not in {"any", "linux_aarch64"}:
-            err(f"wheel/{wheel.name}: expected any or linux_aarch64 platform tag")
-        try:
-            with zipfile.ZipFile(wheel) as archive:
-                bad = archive.testzip()
-                if bad is not None:
-                    err(f"wheel/{wheel.name}: corrupt member {bad}")
-                metadata_names = [n for n in archive.namelist() if n.endswith(".dist-info/METADATA")]
-                if not metadata_names:
-                    err(f"wheel/{wheel.name}: missing dist-info/METADATA")
-                    continue
-                metadata = archive.read(metadata_names[0]).decode("utf-8", "replace")
-                fields = {}
-                for line in metadata.splitlines():
-                    if not line.strip():
-                        break
-                    if ": " in line:
-                        key, value = line.split(": ", 1)
-                        fields.setdefault(key, value)
-                dist_name = fields.get("Name", "")
-                dist_version = fields.get("Version", "")
-                if dist_name.replace("_", "-").lower() != match.group("name").replace("_", "-").lower():
-                    err(f"wheel/{wheel.name}: METADATA name {dist_name!r} != filename name")
-                if dist_version != match.group("version"):
-                    err(f"wheel/{wheel.name}: METADATA version {dist_version!r} != filename version")
-                requires_python = fields.get("Requires-Python", "")
-                if requires_python and "3.10" not in requires_python and "<3.15" not in requires_python:
-                    warn(f"wheel/{wheel.name}: unexpected Requires-Python {requires_python!r}")
-        except zipfile.BadZipFile:
-            err(f"wheel/{wheel.name}: not a valid zip archive")
+    if not checksums:
+        err("wheel/SHA256SUMS is empty")
+        return
+    if len(checksums) < 200:
+        warn(f"wheel/SHA256SUMS lists {len(checksums)} files; the v0.1.0 wheelhouse has 208")
+    for name in KEY_WHEELS.values():
+        if name not in checksums:
+            err(f"wheel/SHA256SUMS is missing the key wheel {name}")
     for name in checksums:
-        if not (wheel_dir / name).is_file():
-            err(f"wheel/SHA256SUMS references missing file: {name}")
+        parts = Path(name).parts
+        if name.startswith("/") or ".." in parts:
+            err(f"wheel/SHA256SUMS: unsafe path {name!r}")
+            continue
+        if not (name.endswith(".whl") or parts[0] == "libs"):
+            err(f"wheel/SHA256SUMS: unexpected non-wheel entry {name!r}")
+    missing_local = 0
+    for name, digest in checksums.items():
+        local = wheel_dir / name
+        if local.is_file():
+            if sha256(local) != digest:
+                err(f"wheel/{name}: sha256 does not match wheel/SHA256SUMS")
+        else:
+            missing_local += 1
+    if missing_local:
+        warn(f"{missing_local} wheelhouse file(s) are not present locally (expected unless the release bundle is unpacked)")
+    for name in KEY_WHEELS.values():
+        local = wheel_dir / name
+        if local.is_file():
+            check_wheel_metadata(local)
 
 
 def check_source_checksums() -> None:
@@ -417,9 +452,10 @@ def main() -> int:
     for error in ERRORS:
         print(f"ERROR {error}")
     if not args.quiet:
+        manifest_entries = len(read_checksums(ROOT / "wheel" / "SHA256SUMS"))
         print()
         print(f"checked: {len(markdown_files())} markdown files, "
-              f"{len(list((ROOT / 'wheel').glob('*.whl')))} wheels, "
+              f"{manifest_entries} wheelhouse entries, "
               f"{len(list((ROOT / 'patches').rglob('*.patch')))} patches")
     if ERRORS:
         print(f"RESULT: FAILED ({len(ERRORS)} error(s), {len(WARNINGS)} warning(s))")

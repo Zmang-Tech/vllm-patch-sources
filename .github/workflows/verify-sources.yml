@@ -6,7 +6,7 @@ on:
       tag:
         description: Release tag whose source archives should be verified
         required: true
-        default: vllm-m1000-soc-patch-v0.0.2
+        default: vllm-m1000-soc-patch-v0.1.0
         type: string
 
 permissions:
@@ -61,7 +61,7 @@ jobs:
             echo
             echo "| Patch | Target | Status |"
             echo "| --- | --- | --- |"
-            for group in mate vllm vllm_omni; do
+            for group in mate vllm vllm_musa vllm_omni; do
               for patch in patches/${group}/*.patch; do
                 echo "| \`$(basename "${patch}")\` | ${group} | applies / already applied |"
               done

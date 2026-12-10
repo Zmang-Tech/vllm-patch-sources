@@ -90,38 +90,44 @@ jobs:
             fi
           fi
 
-      - name: Stage checksum assets with unique names
+      - name: Stage bundle and checksum assets with unique names
         run: |
-          # Both the wheel and the source-checksum files are called SHA256SUMS;
-          # release assets need unique names, so stage them with a prefix.
-          cp wheel/SHA256SUMS dist/wheel-SHA256SUMS
+          # The release uploads the repo bundle under a -repo suffix; the full
+          # wheelhouse bundle is uploaded manually (it is not buildable in CI
+          # because the wheel binaries are release artifacts, not git files).
+          cp "dist/${TAG}.zip" "dist/${TAG}-repo.zip"
+          sha256sum "dist/${TAG}-repo.zip" | sed "s#  dist/#  #" > "dist/${TAG}-repo.zip.sha256"
+          cp wheel/SHA256SUMS dist/wheelhouse-SHA256SUMS
           cp source_codes/SHA256SUMS dist/source_codes-SHA256SUMS
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
 
-      - name: Upload wheels, checksums and bundle
+      - name: Upload bundle, checksums and manifests
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          TAG="${{ steps.meta.outputs.tag }}"
           gh release upload "${TAG}" \
-            wheel/*.whl \
-            dist/wheel-SHA256SUMS \
+            "dist/${TAG}-repo.zip" \
+            "dist/${TAG}-repo.zip.sha256" \
+            dist/wheelhouse-SHA256SUMS \
             dist/source_codes-SHA256SUMS \
-            dist/*.zip \
-            dist/*.zip.sha256 \
             --clobber
 
-      - name: Warn about missing source archives
+      - name: Summarise manual wheelhouse upload
         run: |
           {
-            echo "### Release ${GITHUB_REF_NAME} published"
+            echo "### Release ${{ steps.meta.outputs.tag }} published"
             echo
-            echo "Wheels, checksums and the release bundle were attached automatically."
+            echo "The repo bundle and checksums were attached automatically."
             echo
-            echo "> The large source archives (\`source_codes/*.tar.gz\`, ~628 MiB) are not in git."
-            echo "> Attach them from a machine that has them:"
+            echo "> The offline wheelhouse (~865 MiB) and the source archives (~186 MiB)"
+            echo "> are not in git. Attach them from a machine that has them:"
             echo '> ```bash'
-            echo "> GITHUB_TOKEN=... python scripts/publish_release.py --tag ${GITHUB_REF_NAME} --sources-only"
+            echo "> GITHUB_TOKEN=... python scripts/publish_release.py --tag ${{ steps.meta.outputs.tag }} --sources-only \\"
+            echo ">     --extra dist/full/${{ steps.meta.outputs.tag }}.zip \\"
+            echo ">     --extra dist/full/${{ steps.meta.outputs.tag }}.zip.sha256"
             echo '> ```'
           } >> "$GITHUB_STEP_SUMMARY"
 

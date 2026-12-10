@@ -1,50 +1,74 @@
-# Prebuilt wheels for M1000 (MUSA, aarch64, Python 3.10)
+# Offline wheelhouse (Python 3.12 / MUSA 5.2.1 / aarch64)
 
-All four wheels are built for the **MUSA aarch64 / CPython 3.10** stack of the
-M1000 board and are committed here so that the tag archive
-`vllm-m1000-soc-patch-v0.0.2.zip` contains the complete artifact set. The same
-files are also attached to the GitHub release.
+`wheel/` is a complete **offline wheelhouse** for the M1000 board: 206 wheels plus
+two runtime libraries (`wheel/libs/`), 865.3 MiB in total. It lets a board with
+no internet access install the whole stack with `pip --no-index --find-links
+wheel`.
 
-Release `vllm-m1000-soc-patch-v0.0.2` rebuilds all four wheels from the updated
-vendor sources; the distribution versions are unchanged.
+The wheel binaries are **not committed to git** — the two largest files exceed
+GitHub's 100 MiB per-file limit and the wheelhouse as a whole would make the
+repository impractical to clone. Instead:
 
-| Wheel | Version | Tag compatibility | Size (bytes) | SHA-256 |
-| --- | --- | --- | ---: | --- |
-| `mate-0.2.7-py3-none-any.whl` | `0.2.7` | pure Python (`py3-none-any`) | 1,794,891 | `bb75a6bc6e2883428bea4193947dcb2841595516dfabe6ed2fd03d1579dc8616` |
-| `vllm-0.28.1.dev0+g2cf0a6915.d20261209.empty-cp310-cp310-linux_aarch64.whl` | `0.28.1.dev0+g2cf0a6915.d20261209.empty` | `cp310` / `linux_aarch64` | 9,154,694 | `31aa63e26951ce64cafb856f3aeb1708ad6b95d7164f194168800769b741d6c6` |
-| `vllm_musa-0.1.28-cp310-cp310-linux_aarch64.whl` | `0.1.28` | `cp310` / `linux_aarch64` | 11,225,652 | `439bfc753d45b6b1106445d3d488b289eb298bea2f04abfa636c92645682b894` |
-| `vllm_omni-0.28.0+musa-py3-none-any.whl` | `0.28.0+musa` | pure Python (`py3-none-any`) | 6,928,303 | `4b5548195ca7d8da63c99c54c65b150278ac4fb2f8e8a142ed87cf99014430a6` |
+* the wheelhouse is served as the release asset
+  `vllm-m1000-soc-patch-v0.1.0.zip` (see the release page);
+* [`SHA256SUMS`](SHA256SUMS) is the tracked manifest of every file
+  (`sha256  path`, paths relative to `wheel/`);
+* [`docs/INSTALL.md`](../docs/INSTALL.md) is the offline install procedure.
 
-`wheel/SHA256SUMS` is the machine-readable copy of this table.
+## Stack captured by the wheelhouse
 
-## Install order
+| Component | Version | Wheel |
+| --- | --- | --- |
+| Python | CPython 3.12 | — |
+| MUSA runtime | 5.2.1 (MP22) | — |
+| PyTorch | `2.11.0.post1+musa5.2.1mp22` | `torch-2.11.0.post1+musa5.2.1mp22-cp312-cp312-linux_aarch64.whl` (80.2 MB) |
+| torch_musa | `2.11.0.post1+musa5.2.1mp22` | `torch_musa-…` (155.7 MB) |
+| torchvision | `0.26.0.post1+musa5.2.1mp22` | `torchvision-…` |
+| torchaudio | `2.11.0+musa5.2.1mp22` | `torchaudio-…` |
+| triton_musa | `3.2.0+musa5.2.1` | `triton_musa-…` (160.8 MB) |
+| vLLM | `0.28.1.dev0+g2cf0a6915.d20261210.empty` | `vllm-0.28.1.dev0+g2cf0a6915.d20261210.empty-cp312-cp312-linux_aarch64.whl` |
+| vLLM-MUSA | `0.1.28` | `vllm_musa-0.1.28-cp312-cp312-linux_aarch64.whl` |
+| vLLM-Omni | `0.28.0+musa` | `vllm_omni-0.28.0+musa-py3-none-any.whl` |
+| MATE | `0.2.7` | `mate-0.2.7-py3-none-any.whl` + pre-generated kernels `mate_mubin-0.2.7-py3-none-any.whl` |
+| MUSA wrappers | `0.2.7+musa` | `flash_attn_3`, `flash_mla`, `flashinfer_python`, `sageattention`, `deep_gemm` |
 
-The board image already provides the MUSA PyTorch stack (`torch` / `torch_musa`
-`2.11.0.post2`, MUSA 5.2.0). Install the wheels with `--no-deps` so pip never
-resolves a CUDA or CPU build of PyTorch from the public index:
+Everything listed as a dependency in [`requirements312.txt`](../requirements312.txt)
+is present in the wheelhouse; the torch/MUSA stack is pinned by
+[`constraints312.txt`](../constraints312.txt). Verified: all 79 requirement
+packages resolve from `wheel/` with `--no-index`.
+
+`wheel/libs/` contains a newer `libstdc++` (`libstdc++.so.6` /
+`libstdc++.so.6.0.34`, 20.1 MB each) for board images whose system libstdc++ is
+too old for the MUSA wheels; see [`docs/INSTALL.md`](../docs/INSTALL.md) for the
+optional `LD_LIBRARY_PATH` setup.
+
+## Install
+
+Follow [`docs/INSTALL.md`](../docs/INSTALL.md). Short version, from an unpacked
+release bundle:
 
 ```bash
-python -m pip install --no-deps ./wheel/mate-0.2.7-py3-none-any.whl
-python -m pip install --no-deps ./wheel/vllm-0.28.1.dev0+*.whl
-python -m pip install --no-deps ./wheel/vllm_musa-0.1.28-*.whl
-python -m pip install --no-deps ./wheel/vllm_omni-0.28.0+musa-py3-none-any.whl
+python3.12 -m pip install --no-index --find-links wheel \
+  -c constraints312.txt \
+  torch==2.11.0.post1+musa5.2.1mp22 \
+  torch_musa==2.11.0.post1+musa5.2.1mp22 \
+  torchvision==0.26.0.post1+musa5.2.1mp22 \
+  torchaudio==2.11.0+musa5.2.1mp22
+python3.12 -m pip install --no-index --find-links wheel -c constraints312.txt -r requirements312.txt
+python3.12 -m pip install --no-index --find-links wheel --no-deps \
+  mate-0.2.7-py3-none-any.whl mate_mubin-0.2.7-py3-none-any.whl \
+  vllm-0.28.1.dev0+*.whl vllm_musa-0.1.28-*.whl vllm_omni-0.28.0+musa-py3-none-any.whl
 ```
 
-Then verify the plug-in is discoverable:
+## Verify the wheelhouse
 
 ```bash
-python -c "from vllm_musa import musa_platform_plugin; print('MUSA plugin loaded')"
-python -c "import vllm, vllm_omni; print(vllm.__version__, vllm_omni.__version__)"
+cd wheel
+sha256sum -c SHA256SUMS
 ```
 
-## Verify the archives
-
-```bash
-cd wheel && sha256sum -c SHA256SUMS
-python -m zipfile -t *.whl          # archive integrity (one file at a time)
-```
-
-The `.so` files inside `vllm_musa-0.1.28-*` are MUSA/aarch64 binaries; they
-cannot be imported on x86_64 development machines. CI only checks their
-metadata and archive integrity, not runtime behaviour — runtime validation
-happens on the board (see [`docs/MODELS.md`](../docs/MODELS.md)).
+The manifest covers all 206 wheels and `libs/libstdc++.so.6{,0.34}`. Files are
+architecture-specific (`aarch64`) and Python 3.12 (`cp312`) or pure Python
+(`py3-none-any`); they cannot be installed on x86_64 hosts. CI validates the
+manifest and verifies the local files when the wheelhouse is present; runtime
+validation happens on the board per [`docs/MODELS.md`](../docs/MODELS.md).

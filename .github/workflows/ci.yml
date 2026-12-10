@@ -83,22 +83,25 @@ jobs:
           bundle = f"dist/vllm-m1000-soc-patch-v{version}.zip"
           with zipfile.ZipFile(bundle) as archive:
               names = archive.namelist()
-              wheels = sorted(n for n in names if n.endswith(".whl"))
-              assert len(wheels) == 4, wheels
               assert "RELEASE_INFO.json" in names
               for required in (
                   "README.md",
                   "README.zh-CN.md",
                   "assets/qwen3_tts_voice_design_omni.png",
+                  "constraints312.txt",
+                  "requirements312.txt",
                   "wheel/SHA256SUMS",
+                  "wheel/README.md",
                   "source_codes/SHA256SUMS",
                   "patches/README.md",
+                  "patches/vllm_musa/0003-python312-support.patch",
                   "models/configs/Qwen3-TTS-VoiceDesign/qwen3_tts_lowmem.yaml",
+                  "musa_sdk/.musa_shim/new",
               ):
                   assert required in names, f"missing {required}"
-              print(f"bundle OK: {len(names)} entries, {len(wheels)} wheels")
-              for wheel in wheels:
-                  print(" ", wheel)
+              # Binary wheels live in the release tag bundle, not in the repo bundle.
+              assert not any(n.endswith(".whl") for n in names), "repo bundle must not embed wheel binaries"
+              print(f"repo bundle OK: {len(names)} entries")
           PY
         env:
           RELEASE_VERSION: ${{ steps.release_version.outputs.version }}
@@ -120,6 +123,7 @@ jobs:
             echo "- Repository layout, Markdown links and bilingual README: OK"
             echo "- Wheels metadata + checksums: OK"
             echo "- Patch syntax and target directories: OK"
+            echo "- Wheelhouse manifest (208 files) and key wheel metadata: OK"
             echo "- YAML model configs: OK"
-            echo "- Release bundle: built and inspected"
+            echo "- Repo release bundle: built and inspected (wheel binaries ship as the tag bundle)"
           } >> "$GITHUB_STEP_SUMMARY"

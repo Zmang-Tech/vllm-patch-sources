@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Build the wheels that are plain Python builds from the extracted sources.
 #
-# The canonical artifacts are the wheels committed in wheel/. Rebuilding them
-# requires the vendor MUSA stack on Linux aarch64 / CPython 3.10 (MUSA SDK 5.2,
-# torch_musa 2.11.0.post2). See docs/BUILD.md for the complete matrix.
+# The canonical artifact set is the offline wheelhouse distributed with the
+# release tag bundle; rebuilding the MUSA wheels requires the vendor toolchain on
+# Linux aarch64 / CPython 3.12 (MUSA SDK 5.2.1 MP22, torch_musa 2.11.0.post1).
+# See docs/BUILD.md for the complete matrix.
 #
 # Usage:
 #   ./scripts/build_wheels.sh --src-dir ./src --component mate
@@ -82,8 +83,8 @@ build_vllm_omni() {
         echo "error: missing $src" >&2
         return 1
     fi
-    # The bundled snapshot is vLLM-Omni v0.28.0 with the board patches already
-    # applied; the shipped wheel is versioned 0.28.0+musa to match the stack.
+    # The bundled snapshot is vLLM-Omni v0.28.0 with the board patches applied;
+    # the shipped wheel is versioned 0.28.0+musa to match the stack.
     SETUPTOOLS_SCM_PRETEND_VERSION="${VLLM_OMNI_WHEEL_VERSION:-0.28.0+musa}" \
         python -m build --wheel --no-isolation --outdir "$OUT_DIR" --project-dir "$src"
 }
