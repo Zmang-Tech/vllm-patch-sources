@@ -16,7 +16,7 @@ Layout inside the archive::
 
 Usage::
 
-    python scripts/package_tag_bundle.py --tag vllm-m1000-soc-patch-v0.1.0
+    python scripts/package_tag_bundle.py --tag vllm-m1000-soc-patch-v0.1.1
     python scripts/package_tag_bundle.py --version 0.1.0 --outdir dist/full
 """
 from __future__ import annotations
@@ -125,7 +125,7 @@ def normalize_tag(version: str | None, tag: str | None) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", help="release version, e.g. 0.1.0")
-    parser.add_argument("--tag", help="full release tag, e.g. vllm-m1000-soc-patch-v0.1.0")
+    parser.add_argument("--tag", help="full release tag, e.g. vllm-m1000-soc-patch-v0.1.1")
     parser.add_argument("--outdir", default=str(ROOT / "dist" / "full"),
                         help="output directory (default: <repo>/dist/full)")
     parser.add_argument("--root", default=str(ROOT), help="repository root (default: this checkout)")

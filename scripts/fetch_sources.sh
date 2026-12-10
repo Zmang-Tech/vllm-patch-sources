@@ -6,7 +6,7 @@
 #   ./scripts/fetch_sources.sh                       # download + verify
 #   ./scripts/fetch_sources.sh --verify-only         # verify existing archives
 #   ./scripts/fetch_sources.sh --extract ./src       # download + extract
-#   ./scripts/fetch_sources.sh --tag vllm-m1000-soc-patch-v0.1.0
+#   ./scripts/fetch_sources.sh --tag vllm-m1000-soc-patch-v0.1.1
 #
 # The archives are not committed to git (each is >100 MiB); they are attached
 # to the release tag. Checksums come from source_codes/SHA256SUMS.
@@ -14,7 +14,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="${REPO:-Zmang-Tech/vllm-patch-sources}"
-TAG="${RELEASE_TAG:-vllm-m1000-soc-patch-v0.1.0}"
+TAG="${RELEASE_TAG:-vllm-m1000-soc-patch-v0.1.1}"
 DEST_DIR="${REPO_ROOT}/source_codes"
 EXTRACT_DIR=""
 VERIFY_ONLY=0
@@ -25,7 +25,7 @@ usage() {
     cat <<'EOF'
 
 Options:
-  --tag TAG         Release tag (default: $RELEASE_TAG or vllm-m1000-soc-patch-v0.1.0)
+  --tag TAG         Release tag (default: $RELEASE_TAG or vllm-m1000-soc-patch-v0.1.1)
   --dest-dir DIR    Where archives are stored (default: <repo>/source_codes)
   --extract DIR     Extract the archives into DIR after verification
   --verify-only     Do not download; only verify the archives already present

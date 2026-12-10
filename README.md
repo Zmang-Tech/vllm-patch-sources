@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml/badge.svg?branch=vllm-patch-for-mthreads-m1000-soc"></a>
-  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.0"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.1.0-blue"></a>
+  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.1"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.1.1-blue"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.12-blue">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20aarch64-lightgrey">
   <img alt="Backend" src="https://img.shields.io/badge/backend-MUSA%205.2.1-green">
@@ -28,7 +28,7 @@ board patches, the validated model deployment configs **and a complete Python
 3.12 wheelhouse**, so a board without network access can be provisioned from a
 single tag bundle.
 
-The current release is `vllm-m1000-soc-patch-v0.1.0` on branch
+The current release is `vllm-m1000-soc-patch-v0.1.1` on branch
 [`vllm-patch-for-mthreads-m1000-soc`](https://github.com/Zmang-Tech/vllm-patch-sources/tree/vllm-patch-for-mthreads-m1000-soc).
 
 ## What this repository contains
@@ -56,7 +56,7 @@ flowchart LR
         M["models/ + docs/ + scripts/"]
         W["wheel/ in Git LFS + manifest"]
     end
-    subgraph Release["release vllm-m1000-soc-patch-v0.1.0"]
+    subgraph Release["release vllm-m1000-soc-patch-v0.1.1"]
         B["tag bundle .zip: repo + 206 whls + libs (~866 MiB)"]
         R["repo-only .zip (docs/scripts)"]
         SRC["3 vendor source archives"]
@@ -105,7 +105,7 @@ stack with the same deployment configuration:
 ### 1. Get the release
 
 ```bash
-export RELEASE_TAG=vllm-m1000-soc-patch-v0.1.0
+export RELEASE_TAG=vllm-m1000-soc-patch-v0.1.1
 git clone --branch vllm-patch-for-mthreads-m1000-soc \
   https://github.com/Zmang-Tech/vllm-patch-sources.git
 cd vllm-patch-sources
@@ -209,11 +209,11 @@ vendor MUSA toolchain — see [`docs/BUILD.md`](docs/BUILD.md).
 | Item | Value |
 | --- | --- |
 | Branch | `vllm-patch-for-mthreads-m1000-soc` |
-| Release tag | `vllm-m1000-soc-patch-v0.1.0` |
+| Release tag | `vllm-m1000-soc-patch-v0.1.1` |
 | Wheelhouse in git | Git LFS: `wheel/*.whl` + `wheel/libs/` (~865 MiB, `git lfs pull`) |
-| Full tag bundle | `vllm-m1000-soc-patch-v0.1.0.zip` (~866 MiB: repo + materialised wheelhouse) |
-| Repo bundle | `vllm-m1000-soc-patch-v0.1.0-repo.zip` (docs, patches, scripts, manifests) |
-| Release page | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.0> |
+| Full tag bundle | `vllm-m1000-soc-patch-v0.1.1.zip` (~866 MiB: repo + materialised wheelhouse) |
+| Repo bundle | `vllm-m1000-soc-patch-v0.1.1-repo.zip` (docs, patches, scripts, manifests) |
+| Release page | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.1> |
 
 Earlier `v0.0.1` / `v0.0.2` tags were removed; `v0.1.0` is the single supported
 release. The wheel binaries are tracked through **Git LFS** (`wheel/*.whl`,

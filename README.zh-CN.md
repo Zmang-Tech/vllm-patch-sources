@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml/badge.svg?branch=vllm-patch-for-mthreads-m1000-soc"></a>
-  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.0"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.1.0-blue"></a>
+  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.1"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.1.1-blue"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.12-blue">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20aarch64-lightgrey">
   <img alt="Backend" src="https://img.shields.io/badge/backend-MUSA%205.2.1-green">
@@ -24,7 +24,7 @@ MUSA 软件栈补丁与构建工作区。每个发布版本同时提供厂商源
 模型部署配置，以及一套**完整的 Python 3.12 离线 wheelhouse**——开发板无需联网，
 解压一个 tag 包即可完成部署。
 
-当前发布版本为 `vllm-m1000-soc-patch-v0.1.0`，位于分支
+当前发布版本为 `vllm-m1000-soc-patch-v0.1.1`，位于分支
 [`vllm-patch-for-mthreads-m1000-soc`](https://github.com/Zmang-Tech/vllm-patch-sources/tree/vllm-patch-for-mthreads-m1000-soc)。
 
 ## 仓库内容
@@ -52,7 +52,7 @@ flowchart LR
         M["models/ + docs/ + scripts/"]
         W["wheel/（Git LFS）+ 清单"]
     end
-    subgraph Release["发布 vllm-m1000-soc-patch-v0.1.0"]
+    subgraph Release["发布 vllm-m1000-soc-patch-v0.1.1"]
         B["tag 包 .zip：仓库 + 206 个 whl + libs（约 866 MiB）"]
         R["仓库包 .zip（仅文档/脚本）"]
         SRC["3 个厂商源码包"]
@@ -98,7 +98,7 @@ flowchart LR
 ### 1. 获取发布包
 
 ```bash
-export RELEASE_TAG=vllm-m1000-soc-patch-v0.1.0
+export RELEASE_TAG=vllm-m1000-soc-patch-v0.1.1
 git clone --branch vllm-patch-for-mthreads-m1000-soc \
   https://github.com/Zmang-Tech/vllm-patch-sources.git
 cd vllm-patch-sources
@@ -198,11 +198,11 @@ curl -s http://127.0.0.1:7070/v1/audio/speech \
 | 项目 | 取值 |
 | --- | --- |
 | 分支 | `vllm-patch-for-mthreads-m1000-soc` |
-| 发布 tag | `vllm-m1000-soc-patch-v0.1.0` |
-| 完整 tag 包 | `vllm-m1000-soc-patch-v0.1.0.zip`（约 866 MiB：仓库 + wheelhouse） |
-| 仓库包 | `vllm-m1000-soc-patch-v0.1.0-repo.zip`（文档、补丁、脚本、清单） |
+| 发布 tag | `vllm-m1000-soc-patch-v0.1.1` |
+| 完整 tag 包 | `vllm-m1000-soc-patch-v0.1.1.zip`（约 866 MiB：仓库 + wheelhouse） |
+| 仓库包 | `vllm-m1000-soc-patch-v0.1.1-repo.zip`（文档、补丁、脚本、清单） |
 | Git 中的 wheelhouse | Git LFS：`wheel/*.whl` + `wheel/libs/`（约 865 MiB，`git lfs pull`） |
-| Release 页面 | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.0> |
+| Release 页面 | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.1.1> |
 
 此前的 `v0.0.1` / `v0.0.2` tag 已删除；`v0.1.0` 是唯一受支持的发布版本。wheel 本体
 通过 **Git LFS** 管理（`wheel/*.whl`、`wheel/libs/`）：直接 `git clone` 得到的是 LFS

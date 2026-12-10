@@ -48,6 +48,7 @@ REQUIRED_FILES = [
     "docs/BUILD.md",
     "docs/RELEASE.md",
     "docs/releases/v0.1.0.md",
+    "docs/releases/v0.1.1.md",
     "constraints312.txt",
     "requirements312.txt",
     "musa_sdk/.musa_shim/new",
@@ -102,7 +103,7 @@ KEY_WHEELS = {
     "vllm-musa": "vllm_musa-0.1.28-cp312-cp312-linux_aarch64.whl",
     "vllm-omni": "vllm_omni-0.28.0+musa-py3-none-any.whl",
 }
-RELEASE_TAG = "vllm-m1000-soc-patch-v0.1.0"
+RELEASE_TAG = "vllm-m1000-soc-patch-v0.1.1"
 MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_LINK_RE = re.compile(r"""<(?:img|a|source)\b[^>]*?(?:src|href)=["']([^"']+)["']""", re.IGNORECASE)
 FENCE_RE = re.compile(r"^```")

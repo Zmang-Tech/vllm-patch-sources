@@ -6,7 +6,7 @@ on:
       tag:
         description: Release tag whose source archives should be verified
         required: true
-        default: vllm-m1000-soc-patch-v0.1.0
+        default: vllm-m1000-soc-patch-v0.1.1
         type: string
 
 permissions:

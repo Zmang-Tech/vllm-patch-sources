@@ -1,7 +1,7 @@
 # Installation on the M1000 board (offline)
 
 This page installs the **offline Python 3.12 / MUSA 5.2.1 wheelhouse** shipped in
-release `vllm-m1000-soc-patch-v0.1.0` on a Moore Threads M1000 SoC board. The
+release `vllm-m1000-soc-patch-v0.1.1` on a Moore Threads M1000 SoC board. The
 board does not need internet access: everything comes from the release tag
 bundle. For applying patches to the vendor sources or rebuilding wheels, see
 [`BUILD.md`](BUILD.md).
@@ -26,7 +26,7 @@ the MUSA builds must not be replaced by CUDA/CPU builds.
 ## 2. Get and verify the release bundle
 
 ```bash
-export RELEASE_TAG=vllm-m1000-soc-patch-v0.1.0
+export RELEASE_TAG=vllm-m1000-soc-patch-v0.1.1
 gh release download "${RELEASE_TAG}" --repo Zmang-Tech/vllm-patch-sources \
   --pattern "${RELEASE_TAG}.zip" --pattern "${RELEASE_TAG}.zip.sha256"
 sha256sum -c "${RELEASE_TAG}.zip.sha256"
@@ -37,7 +37,7 @@ cd "${RELEASE_TAG}"
 The bundle layout is the repository plus the complete wheelhouse:
 
 ```text
-vllm-m1000-soc-patch-v0.1.0/
+vllm-m1000-soc-patch-v0.1.1/
 ├── wheel/                  # 206 wheels + libs/ + SHA256SUMS
 ├── constraints312.txt
 ├── requirements312.txt

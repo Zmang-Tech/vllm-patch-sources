@@ -3,6 +3,33 @@
 All notable changes to this repository are documented here. The version scheme
 is `vllm-m1000-soc-patch-v<major>.<minor>.<patch>`.
 
+## [vllm-m1000-soc-patch-v0.1.1] — 2026-12-10
+
+Artifact refresh release: updated offline wheelhouse and refreshed vendor source
+snapshots.
+
+### Changed
+
+* Rebuilt three wheels from the refreshed sources with new SHA-256 values:
+  `mate-0.2.7` (1,794,911 bytes), `vllm-0.28.1.dev0+…d20261210.empty`
+  (9,154,597 bytes) and `vllm_musa-0.1.28` (11,225,165 bytes). The remaining 203
+  wheels and `wheel/libs/` are unchanged; the wheelhouse totals 907,316,270 bytes.
+* Refreshed all three source snapshots; they now carry **all nine board patches
+  pre-applied** (`source_codes/SHA256SUMS` updated). The vLLM-MUSA archive now
+  also contains the CPython 3.12 build tree used for the updated wheels.
+* Patch status documentation now reports every patch as already applied in the
+  snapshots; release references moved to `v0.1.1`.
+
+### Added
+
+* `docs/releases/v0.1.1.md` release notes; `docs/releases/v0.1.0.md` kept as
+  history for the still-available `v0.1.0` tag.
+
+### Unchanged
+
+* `requirements312.txt`, `constraints312.txt`, the patch diffs, the model deploy
+  configs and the Python 3.12 / MUSA 5.2.1 (MP22) stack versions.
+
 ## [vllm-m1000-soc-patch-v0.1.0] — 2026-12-10
 
 Consolidated release. The repository was rebuilt around a complete offline

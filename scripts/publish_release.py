@@ -9,15 +9,15 @@ Typical use (the source archives and the offline wheelhouse are not in git, so
 they are uploaded separately from a machine that has them):
 
     export GITHUB_TOKEN=...
-    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.1.0 --sources-only \
-        --extra dist/full/vllm-m1000-soc-patch-v0.1.0.zip \
-        --extra dist/full/vllm-m1000-soc-patch-v0.1.0.zip.sha256
+    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.1.1 --sources-only \
+        --extra dist/full/vllm-m1000-soc-patch-v0.1.1.zip \
+        --extra dist/full/vllm-m1000-soc-patch-v0.1.1.zip.sha256
 
 Full release (repo bundle + checksums + sources + extras):
 
-    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.1.0 \
-        --extra dist/full/vllm-m1000-soc-patch-v0.1.0.zip \
-        --extra dist/full/vllm-m1000-soc-patch-v0.1.0.zip.sha256
+    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.1.1 \
+        --extra dist/full/vllm-m1000-soc-patch-v0.1.1.zip \
+        --extra dist/full/vllm-m1000-soc-patch-v0.1.1.zip.sha256
 
 Use ``--dry-run`` to print the plan without touching the network.
 """
@@ -212,7 +212,7 @@ def load_notes(root: Path, tag: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--tag", required=True, help="release tag, e.g. vllm-m1000-soc-patch-v0.1.0")
+    parser.add_argument("--tag", required=True, help="release tag, e.g. vllm-m1000-soc-patch-v0.1.1")
     parser.add_argument("--repo", default=DEFAULT_REPO, help=f"owner/name (default: {DEFAULT_REPO})")
     parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"),
                         help="GitHub token (default: GITHUB_TOKEN / GH_TOKEN)")

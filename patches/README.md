@@ -6,10 +6,10 @@ generated against a **specific upstream revision** and stored with a
 tree, the revision each patch was generated against, and whether the bundled
 source snapshots already contain it.
 
-The release `vllm-m1000-soc-patch-v0.1.0` ships **9 patches** in four groups.
-The older groups (`mate`, `vllm`, `vllm_omni/0001–0003`) are pre-applied to the
-bundled snapshots; the Python 3.12 / optional-TileLang patches
-(`vllm_musa/*`, `vllm_omni/0004`) are applied by `scripts/apply_patches.sh`.
+The release `vllm-m1000-soc-patch-v0.1.1` ships **9 patches** in four groups.
+All nine are **pre-applied** to the refreshed source snapshots (the vLLM-MUSA
+archive also contains the CPython 3.12 build tree), so
+`scripts/apply_patches.sh --check` reports every patch as already applied.
 
 ## Directory layout
 
@@ -28,11 +28,11 @@ bundled snapshots; the Python 3.12 / optional-TileLang patches
 | `vllm/0001-triton-attn-musa-native-kv-cache.patch` | `vllm/v1/attention/backends/triton_attn.py` | vLLM `v0.28.0` | The Triton reshape-and-cache kernel is rejected by the MUSA driver on MP22 (`Triton Error [MUSA]: invalid argument`); route through `vllm_musa`'s native `reshape_and_cache_flash` | Yes |
 | `vllm_musa/0001-gdn-import-optional-tilelang.patch` | `vllm_musa/model_executor/__init__.py` | vLLM-MUSA `v0.28.0-dev` | Qwen3.5 GDN kernels need TileLang; import them optionally so the plug-in loads when TileLang is absent | Yes (already present upstream) |
 | `vllm_musa/0002-preload-skip-missing-tilelang.patch` | `vllm_musa/custom_op_modules.py` | vLLM-MUSA `v0.28.0-dev` | Skip the TileLang-backed modules during custom-op preload instead of failing plug-in registration | Yes (already present upstream) |
-| `vllm_musa/0003-python312-support.patch` | `pyproject.toml` | vLLM-MUSA `v0.28.0-dev` | `requires-python ==3.10.*` blocks the Python 3.12 stack; relax to `>=3.10,<3.13` | No — applied by script |
+| `vllm_musa/0003-python312-support.patch` | `pyproject.toml` | vLLM-MUSA `v0.28.0-dev` | `requires-python ==3.10.*` blocks the Python 3.12 stack; relax to `>=3.10,<3.13` | Yes |
 | `vllm_omni/0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch` | `vllm_omni/model_executor/models/qwen3_tts/qwen3_tts_code2wav.py` | vLLM-Omni `v0.28.0` | Draining the mmap-backed talker checkpoint generator reads the whole 3.57 GiB checkpoint and evicts resident talker pages on a 16 GiB board; close the iterator instead | Yes |
 | `vllm_omni/0002-qwen3-code-predictor-enforce-eager.patch` | `vllm_omni/model_executor/models/common/qwen3_code_predictor.py` | vLLM-Omni `v0.28.0` | Honour `--enforce-eager` for the code predictor so a second Dynamo/Inductor working set does not push the engine into OOM | Yes |
 | `vllm_omni/0003-snake-activation-tl-and-eager-env.patch` | `vllm_omni/model_executor/models/common/snake_activation.py` | vLLM-Omni `v0.28.0` | The JIT kernel resolves `tl` from module globals; import it at module level and add the `VLLM_OMNI_SNAKE_TRITON=0` escape hatch | Yes |
-| `vllm_omni/0004-python310-strenum-compat.patch` | `vllm_omni/diffusion/data.py` | vLLM-Omni `v0.28.0` | `enum.StrEnum` is Python 3.11+; add a 3.10 fallback so the same snapshot works on both supported interpreters | No — applied by script |
+| `vllm_omni/0004-python310-strenum-compat.patch` | `vllm_omni/diffusion/data.py` | vLLM-Omni `v0.28.0` | `enum.StrEnum` is Python 3.11+; add a 3.10 fallback so the same snapshot works on both supported interpreters | Yes |
 
 ## Notes
 
@@ -50,8 +50,8 @@ bundled snapshots; the Python 3.12 / optional-TileLang patches
 
 ## Verification
 
-Expected output for a fresh extraction of the bundled snapshots (scripts are
-read-only here; only the two newer patches are still missing):
+Expected output for a fresh extraction of the bundled snapshots (everything is
+already applied):
 
 ```text
 == mate -> mate
@@ -64,13 +64,13 @@ read-only here; only the two newer patches are still missing):
 [info] ignoring inert git worktree file …/.git (gitdir: /root/Qwen3_TTS_Test/…)
   [skip] 0001-gdn-import-optional-tilelang.patch (already applied)
   [skip] 0002-preload-skip-missing-tilelang.patch (already applied)
-  [ok]   0003-python312-support.patch (applies cleanly)
+  [skip] 0003-python312-support.patch (already applied)
 
 == vllm_omni -> vllm-omni-v028
   [skip] 0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch (already applied)
   [skip] 0002-qwen3-code-predictor-enforce-eager.patch (already applied)
   [skip] 0003-snake-activation-tl-and-eager-env.patch (already applied)
-  [ok]   0004-python310-strenum-compat.patch (applies cleanly)
+  [skip] 0004-python310-strenum-compat.patch (already applied)
 
 RESULT: OK (all patches apply to, or are already present in, the sources)
 ```
@@ -79,7 +79,7 @@ RESULT: OK (all patches apply to, or are already present in, the sources)
 # read-only report
 ./scripts/apply_patches.sh --src-dir ./src --check
 
-# apply the missing Python 3.12 / StrEnum patches
+# normally a no-op against the bundled snapshots; applies to pristine trees
 ./scripts/apply_patches.sh --src-dir ./src
 ```
 

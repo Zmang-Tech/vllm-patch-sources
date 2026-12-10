@@ -26,12 +26,13 @@ release artifacts were produced.
 
 ```bash
 ./scripts/fetch_sources.sh --extract ./src
-./scripts/apply_patches.sh --src-dir ./src --check   # report
-./scripts/apply_patches.sh --src-dir ./src           # applies vllm_musa/0003 + vllm_omni/0004
+./scripts/apply_patches.sh --src-dir ./src --check   # expect all nine already applied
 ```
 
-The snapshots already contain seven of the nine patches; the script applies the
-two that are missing and restores the inert worktree gitfiles afterwards.
+All nine patches are pre-applied in the refreshed snapshots (the vLLM-MUSA
+archive now also contains the CPython 3.12 build tree). The script verifies the
+patched state, restores the inert worktree gitfiles and only changes files when
+pointed at a pristine upstream tree.
 
 ## 2. Build MATE (and optional MUBIN kernels)
 
@@ -87,7 +88,7 @@ in this release used the clang shim in [`musa_sdk/`](../musa_sdk/README.md).
 
 ```bash
 cd src/vllm-omni-v028
-# the snapshot contains patches 0001-0003; 0004 is applied by apply_patches.sh
+# the snapshot already contains all vllm_omni patches; --check just reports
 ../scripts/apply_patches.sh --src-dir .. --check
 SETUPTOOLS_SCM_PRETEND_VERSION=0.28.0+musa \
   python -m build --wheel --no-isolation
@@ -112,7 +113,7 @@ python scripts/package_release.py --version 0.1.0 --outdir dist         # repo b
 python scripts/package_tag_bundle.py --version 0.1.0 --outdir dist/full # full tag bundle
 ```
 
-The full tag bundle (`dist/full/vllm-m1000-soc-patch-v0.1.0.zip`, ~866 MiB)
+The full tag bundle (`dist/full/vllm-m1000-soc-patch-v0.1.1.zip`, ~866 MiB)
 contains the repository plus the complete wheelhouse and is the artifact boards
 unpack for offline installation. Then run the acceptance procedure in
 [`MODELS.md`](MODELS.md) on the board before publishing.

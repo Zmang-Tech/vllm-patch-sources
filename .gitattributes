@@ -24,3 +24,7 @@ musa_sdk/.musa_shim/new text eol=lf
 # exceeds GitHub's 100 MiB git-file limit and is stored in Git LFS instead.
 wheel/*.whl     filter=lfs diff=lfs merge=lfs -text
 wheel/libs/**   filter=lfs diff=lfs merge=lfs -text
+
+# Checksum manifests must stay LF so `sha256sum -c` works on the board.
+wheel/SHA256SUMS         text eol=lf
+source_codes/SHA256SUMS  text eol=lf

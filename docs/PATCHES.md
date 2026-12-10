@@ -2,15 +2,15 @@
 
 The nine patches in [`patches/`](../patches/README.md) are the delta between the
 pinned upstream revisions and the wheels shipped in
-`vllm-m1000-soc-patch-v0.1.0`. They are required for the M1000 MQ50 board
+`vllm-m1000-soc-patch-v0.1.1`. They are required for the M1000 MQ50 board
 (MP22, 16 GiB unified memory); do not drop them when rebasing.
 
 | Group | Count | Bundled snapshot state |
 | --- | ---: | --- |
 | `patches/mate/` | 1 | applied |
 | `patches/vllm/` | 1 | applied |
-| `patches/vllm_musa/` | 3 | `0001`/`0002` already present upstream, `0003` applied by the script |
-| `patches/vllm_omni/` | 4 | `0001–0003` applied, `0004` applied by the script |
+| `patches/vllm_musa/` | 3 | applied |
+| `patches/vllm_omni/` | 4 | applied |
 
 ## Quick status report
 
@@ -32,22 +32,24 @@ Expected output for a fresh extraction of the bundled snapshots:
 [info] ignoring inert git worktree file …/vllm-musa-v028/.git (gitdir: /root/Qwen3_TTS_Test/…)
   [skip] 0001-gdn-import-optional-tilelang.patch (already applied)
   [skip] 0002-preload-skip-missing-tilelang.patch (already applied)
-  [ok]   0003-python312-support.patch (applies cleanly)
+  [skip] 0003-python312-support.patch (already applied)
 
 == vllm_omni -> vllm-omni-v028
 [info] ignoring inert git worktree file …/vllm-omni-v028/.git (gitdir: /root/Qwen3_TTS_Test/…)
   [skip] 0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch (already applied)
   [skip] 0002-qwen3-code-predictor-enforce-eager.patch (already applied)
   [skip] 0003-snake-activation-tl-and-eager-env.patch (already applied)
-  [ok]   0004-python310-strenum-compat.patch (applies cleanly)
+  [skip] 0004-python310-strenum-compat.patch (already applied)
 
 RESULT: OK (all patches apply to, or are already present in, the sources)
 ```
 
-`apply_patches.sh` handles the two inert vLLM-MUSA / vLLM-Omni `git worktree`
-gitfiles (they point at the build machine) by moving them aside for the duration
-of the run, and it sets `GIT_CEILING_DIRECTORIES` so the outer repository cannot
-confuse `git apply` when the sources are extracted under `./src`.
+All nine patches are pre-applied in the refreshed snapshots, so `--check`
+reports every patch as already applied. `apply_patches.sh` handles the two inert
+vLLM-MUSA / vLLM-Omni `git worktree` gitfiles (they point at the build machine)
+by moving them aside for the duration of the run, and it sets
+`GIT_CEILING_DIRECTORIES` so the outer repository cannot confuse `git apply`.
+The script only changes files when pointed at a pristine upstream tree.
 
 ## 1. `mate/0001-mha-interface-mutlass-backend.patch`
 
@@ -106,8 +108,7 @@ bundled snapshot already carries this change.
 | Change | `requires-python = "==3.10.*"` → `">=3.10,<3.13"` |
 
 The board moved to CPython 3.12; the original pin made the `vllm_musa` wheel
-uninstallable. **Not pre-applied** — `apply_patches.sh` applies it to the
-bundled snapshot.
+uninstallable. The refreshed snapshot already carries the relaxed pin.
 
 ## 6. `vllm_omni/0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch`
 
@@ -152,7 +153,7 @@ the tiny elementwise op — the validated M1000 run exports
 | Change | Replace `from enum import Enum, StrEnum` with an importable fallback class for Python 3.10 |
 
 The snapshot must remain importable on both supported interpreters (3.10 and
-3.12). **Not pre-applied** — `apply_patches.sh` applies it.
+3.12); the refreshed vLLM-Omni snapshot already carries the fallback.
 
 ## Applying / rebasing
 
@@ -160,10 +161,10 @@ The snapshot must remain importable on both supported interpreters (3.10 and
 # 1. Extract the release source snapshots
 ./scripts/fetch_sources.sh --extract ./src
 
-# 2. Check what is missing (read-only)
+# 2. Report the patched state (read-only)
 ./scripts/apply_patches.sh --src-dir ./src --check
 
-# 3. Apply
+# 3. Apply (no-op on the bundled snapshots; applies to pristine trees)
 ./scripts/apply_patches.sh --src-dir ./src
 ```
 
