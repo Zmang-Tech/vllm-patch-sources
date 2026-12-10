@@ -2,14 +2,19 @@
 
 This directory documents the vendor source trees used to build the wheels in
 [`wheel/`](../wheel). The archives themselves are **not committed to git**: they
-total ~628 MiB and GitHub rejects files above 100 MiB. They are attached to the
+are large and GitHub rejects files above 100 MiB, so they are attached to the
 release tag as assets instead — see [`docs/RELEASE.md`](../docs/RELEASE.md).
+
+Release `vllm-m1000-soc-patch-v0.0.2` replaces all three snapshots. The
+vLLM-Omni archive is now a **patched `v0.28.0` worktree snapshot** (version
+`0.28.0+musa`, no git history), and the MATE / vLLM-MUSA archives are refreshed
+copies of the same pinned revisions.
 
 | Archive | Size (bytes) | SHA-256 | Contents |
 | --- | ---: | --- | --- |
-| `mate.tar.gz` | 11,546,573 | `2c1ecb28d56012441e675cf66267ef1a22b2a84c41a02b7adbe86909a5d0ca76` | MATE `v0.2.7` checkout (patched) |
-| `vllm-musa-v028.tar.gz` | 138,448,111 | `038ab519ce038cec7663e0724b8926fc4589d9b7c40ebde0f0a5b740c0498040` | `vllm-musa` `v0.28.0-dev` tree with vendored `third_party/vllm` (`v0.28.0`, patched) |
-| `vllm-omni-v028.tar.gz` | 478,110,841 | `f41ce2e8fdbd3b347c1b7a8346c8a8a5967aea987f0164eb2c625144758fa880` | `vllm-omni` full clone, `main` working tree at `ee3c7f947` |
+| `mate.tar.gz` | 11,547,118 | `4566e35a62c4b5152733a566d37a7737d805aa7ecf73d4ae9782ad804f2796d4` | MATE `v0.2.7` checkout (patched) |
+| `vllm-musa-v028.tar.gz` | 138,607,950 | `881c18a61e7f4415f4ca7368d5df8cf5a44b65afdcf42ba82112ec4ed570a7bb` | `vllm-musa` `v0.28.0-dev` tree with vendored `third_party/vllm` (`v0.28.0`, patched) |
+| `vllm-omni-v028.tar.gz` | 36,417,346 | `03cf0a7868313c086499002f7ab369ae63c3ecb0d96115ae82ac95e72d5b43dd` | `vllm-omni` `v0.28.0` worktree, already carrying `patches/vllm_omni/0001–0003` (version `0.28.0+musa`) |
 
 The same values live in [`SHA256SUMS`](SHA256SUMS). Download and verify with:
 
@@ -24,7 +29,15 @@ The same values live in [`SHA256SUMS`](SHA256SUMS). Download and verify with:
 | --- | --- | --- |
 | `mate.tar.gz` | <https://github.com/MooreThreads/mate> | tag `v0.2.7` (`e5d73e914fcb30aab915a12fae146d9d26357908`) + `patches/mate/0001` |
 | `vllm-musa-v028.tar.gz` | <https://github.com/MooreThreads/vllm-musa> | branch `v0.28.0-dev`; vendored vLLM tag `v0.28.0` (`2cf0a6915ce544dc493a0990f2ea38d81601128a`) + `patches/vllm/0001` |
-| `vllm-omni-v028.tar.gz` | <https://github.com/vllm-project/vllm-omni> | full clone; working tree `main` at `ee3c7f9475e8a4f38012e1edad1eaa70953ed833`; shipped wheel = tag `v0.28.0` (`eb11446b7f2e30ca582f8aff3afe12e9a2e66f6c`) + `patches/vllm_omni/0001–0003` |
+| `vllm-omni-v028.tar.gz` | <https://github.com/vllm-project/vllm-omni> | tag `v0.28.0` (`eb11446b7f2e30ca582f8aff3afe12e9a2e66f6c`) + `patches/vllm_omni/0001–0003`; `_version.py` reports `0.28.0+musa` |
+
+The three `vllm_omni` patches are part of the snapshot (the patched files match
+the post-image blob hashes in the patch headers: `87df87889…`→`6f017aa9e`,
+`3a47e2912…`→`fba56c064`, `f50e27674…`→`79965af2e`). The `.git` entry in the
+vLLM-Omni archive is an inert `git worktree` gitfile (`gitdir:
+/root/Qwen3_TTS_Test/…/worktrees/vllm-omni-v028`); there is no history to check
+out, so `scripts/apply_patches.sh` simply verifies the patches are already
+present and skips them.
 
 Pinned MUSA stack for this branch (from `vllm-musa`):
 
@@ -41,17 +54,15 @@ src/
 ├── mate/                                  # MATE repo root (contains mate/ package)
 ├── vllm-musa-v028/
 │   ├── third_party/vllm/                  # vLLM repo root (patched)
-│   ├── dist/vllm_musa-0.1.28-cp310-cp310-linux_aarch64.whl
 │   └── …
-└── vllm-omni/                             # vLLM-Omni repo root (full git history)
+└── vllm-omni-v028/                        # vLLM-Omni repo root (patched v0.28.0)
 ```
 
-Reproduce the patched trees offline (the script is idempotent and detects
-already-applied patches):
+Verify the patched state offline:
 
 ```bash
 ./scripts/fetch_sources.sh --extract ./src
-./scripts/apply_patches.sh --src-dir ./src --check
+./scripts/apply_patches.sh --src-dir ./src --check   # all patches should report "already applied"
 ```
 
 Then follow [`docs/BUILD.md`](../docs/BUILD.md) to rebuild the wheels.

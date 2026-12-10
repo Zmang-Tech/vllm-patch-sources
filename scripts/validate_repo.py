@@ -48,6 +48,7 @@ REQUIRED_FILES = [
     "docs/BUILD.md",
     "docs/RELEASE.md",
     "docs/releases/v0.0.1.md",
+    "docs/releases/v0.0.2.md",
     "patches/README.md",
     "models/README.md",
     "source_codes/README.md",
@@ -177,7 +178,7 @@ def check_readme_bilingual() -> None:
     for name, text in (("README.md", readme), ("README.zh-CN.md", readme_zh)):
         if "assets/qwen3_tts_voice_design_omni.png" not in text:
             err(f"{name} does not reference the documentation screenshot")
-        if "vllm-m1000-soc-patch-v0.0.1" not in text:
+        if "vllm-m1000-soc-patch-v0.0.2" not in text:
             err(f"{name} does not reference the current release tag")
 
 

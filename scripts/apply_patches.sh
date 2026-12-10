@@ -9,12 +9,13 @@
 # Source layout expected under --src-dir (see scripts/fetch_sources.sh):
 #   src/mate/                                  MATE repository root
 #   src/vllm-musa-v028/third_party/vllm/       vLLM repository root
-#   src/vllm-omni/                             vLLM-Omni repository root
+#   src/vllm-omni-v028/                        vLLM-Omni repository root
 #
-# The script is idempotent: a patch that is already applied (detected with
-# `git apply --reverse --check`) is skipped. When the vLLM-Omni tree is a git
-# repository it is checked out at tag v0.28.0 first, because the vllm_omni
-# patches were generated against that release.
+# The bundled snapshots already contain the board patches. The script is
+# idempotent: a patch that is already applied (detected with
+# `git apply --reverse --check`) is skipped. If you point it at a git checkout
+# of vLLM-Omni instead, it first switches the tree to tag v0.28.0, because the
+# vllm_omni patches were generated against that release.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,8 +33,9 @@ Options:
   --src-dir DIR    Directory containing the extracted sources (required)
   --check          Only report what would happen; never modify the sources
   --list           Print the patch inventory and exit
-  --no-checkout    Do not check out vLLM-Omni ${OMNI_REF} automatically
-  --omni-ref REF   Revision to check out of the vLLM-Omni clone (default v0.28.0)
+  --no-checkout    Never switch a git vLLM-Omni checkout to ${OMNI_REF}
+  --omni-ref REF   Revision used when the vLLM-Omni tree is a git checkout
+                   (default ${OMNI_REF}; bundled snapshots are already patched)
   -h, --help       Show this help
 EOF
 }
@@ -62,12 +64,12 @@ fi
 declare -A GROUP_DIRS=(
     [mate]="mate"
     [vllm]="vllm-musa-v028/third_party/vllm"
-    [vllm_omni]="vllm-omni"
+    [vllm_omni]="vllm-omni-v028"
 )
 declare -A GROUP_NOTES=(
     [mate]="MATE repo root (patched snapshot)"
     [vllm]="vendored vLLM repo root (patched snapshot)"
-    [vllm_omni]="vLLM-Omni repo root (needs a ${OMNI_REF} worktree)"
+    [vllm_omni]="vLLM-Omni v0.28.0 snapshot (patches pre-applied)"
 )
 GROUP_ORDER=(mate vllm vllm_omni)
 
@@ -102,7 +104,19 @@ GIT=(git -c core.autocrlf=false)
 # Set by prepare_omni_ref() in --check mode: a temporary export of the
 # requested vLLM-Omni revision that is used instead of the current worktree.
 OMNI_CHECK_DIR=""
+# Extracted vendor snapshots may ship a git *worktree* metadata file (.git is a
+# file pointing at a build-machine path). Git then refuses to run in the tree
+# ("gitfile does not point to a valid repository"), which also breaks
+# `git apply`. Such inert gitfiles are moved aside for the duration of the run
+# and restored by the EXIT trap.
+DISABLED_GITFILES=()
 cleanup() {
+    local dir
+    for dir in "${DISABLED_GITFILES[@]:-}"; do
+        if [[ -f "$dir/.git.disabled-by-apply-patches" && ! -e "$dir/.git" ]]; then
+            mv "$dir/.git.disabled-by-apply-patches" "$dir/.git"
+        fi
+    done
     if [[ -n "$OMNI_CHECK_DIR" && -d "$OMNI_CHECK_DIR" ]]; then
         rm -rf "$OMNI_CHECK_DIR"
     fi
@@ -112,6 +126,27 @@ trap cleanup EXIT
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+neutralize_inert_gitfile() {
+    local dir="$1"
+    local target=""
+    if [[ ! -e "$dir/.git" && -f "$dir/.git.disabled-by-apply-patches" ]]; then
+        # Interrupted previous run: remember the directory so cleanup restores it.
+        DISABLED_GITFILES+=("$dir")
+        return 0
+    fi
+    [[ -f "$dir/.git" ]] || return 0
+    target="$(sed -n 's/^gitdir: *//p' "$dir/.git" | head -n 1)"
+    if [[ -n "$target" && "$target" != /* && "$target" != [A-Za-z]:* ]]; then
+        target="$dir/$target"
+    fi
+    if [[ -n "$target" && -d "$target" ]]; then
+        return 0
+    fi
+    mv "$dir/.git" "$dir/.git.disabled-by-apply-patches"
+    DISABLED_GITFILES+=("$dir")
+    echo "[info] ignoring inert git worktree file $dir/.git (gitdir: ${target:-unknown})"
+}
+
 prepare_omni_ref() {
     local dir="$1"
     local ref="$2"
@@ -184,8 +219,11 @@ apply_group() {
         return 1
     fi
 
-    if [[ "$group" == "vllm_omni" && $NO_CHECKOUT -eq 0 ]]; then
-        prepare_omni_ref "$dir" "$OMNI_REF" || return 1
+    if [[ "$group" == "vllm_omni" ]]; then
+        neutralize_inert_gitfile "$dir"
+        if [[ $NO_CHECKOUT -eq 0 ]]; then
+            prepare_omni_ref "$dir" "$OMNI_REF" || return 1
+        fi
         if [[ -n "$OMNI_CHECK_DIR" ]]; then
             dir="$OMNI_CHECK_DIR"
         fi

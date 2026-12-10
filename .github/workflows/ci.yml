@@ -64,14 +64,23 @@ jobs:
             bash -n "${script}"
           done
 
+      - name: Resolve release version
+        id: release_version
+        run: |
+          VERSION="$(ls docs/releases/v*.md | sed -E 's#.*/v(.*)\.md#\1#' | sort -V | tail -n 1)"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "resolved release version: ${VERSION}"
+
       - name: Build the release bundle
-        run: python scripts/package_release.py --version 0.0.1 --outdir dist
+        run: python scripts/package_release.py --version "${{ steps.release_version.outputs.version }}" --outdir dist
 
       - name: Inspect the release bundle
         run: |
           python - <<'PY'
+          import os
           import zipfile
-          bundle = "dist/vllm-m1000-soc-patch-v0.0.1.zip"
+          version = os.environ["RELEASE_VERSION"]
+          bundle = f"dist/vllm-m1000-soc-patch-v{version}.zip"
           with zipfile.ZipFile(bundle) as archive:
               names = archive.namelist()
               wheels = sorted(n for n in names if n.endswith(".whl"))
@@ -91,6 +100,8 @@ jobs:
               for wheel in wheels:
                   print(" ", wheel)
           PY
+        env:
+          RELEASE_VERSION: ${{ steps.release_version.outputs.version }}
 
       - name: Upload release bundle artifact
         uses: actions/upload-artifact@v4

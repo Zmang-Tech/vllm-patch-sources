@@ -3,6 +3,29 @@
 All notable changes to this repository are documented here. The version scheme
 is `vllm-m1000-soc-patch-v<major>.<minor>.<patch>`.
 
+## [vllm-m1000-soc-patch-v0.0.2] — 2026-12-10
+
+Refreshed artifact release: all four wheels and all three source snapshots were
+rebuilt from the updated vendor sources. Board patches, model configuration and
+hardware scope are unchanged.
+
+### Changed
+
+* Rebuilt `mate`, `vllm`, `vllm_musa` and `vllm_omni` wheels; distribution
+  versions are unchanged, SHA-256 values are new (`wheel/SHA256SUMS`).
+* `source_codes/vllm-omni-v028.tar.gz` is now a pre-patched vLLM-Omni `v0.28.0`
+  worktree (`0.28.0+musa`, ~36 MB) instead of a `main`-branch clone, so the
+  three `vllm_omni` patches are part of the archive.
+* Refreshed `mate.tar.gz` and `vllm-musa-v028.tar.gz`; pins are unchanged
+  (MATE `v0.2.7`, vendored vLLM `v0.28.0` at `2cf0a6915`).
+* `scripts/apply_patches.sh` handles the new `vllm-omni-v028/` layout and the
+  inert vLLM-Omni `git worktree` gitfile; the bundled snapshots report all five
+  patches as already applied.
+* `source_codes/README.md`, `wheel/README.md`, `SHA256SUMS`, README tables and
+  release documentation updated for the new artifacts.
+* CI resolves the bundle version from the newest `docs/releases/v*.md` instead
+  of a hard-coded version.
+
 ## [vllm-m1000-soc-patch-v0.0.1] — 2026-12-09
 
 First tagged release for Moore Threads M1000 SoC (MP22, 16 GiB unified memory)

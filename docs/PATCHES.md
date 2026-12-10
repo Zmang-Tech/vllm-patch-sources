@@ -2,7 +2,7 @@
 
 The five patches in [`patches/`](../patches/README.md) are the complete delta
 between the pinned upstream revisions and the wheels shipped in
-`vllm-m1000-soc-patch-v0.0.1`. They are required for the M1000 MQ50 board
+`vllm-m1000-soc-patch-v0.0.2`. They are required for the M1000 MQ50 board
 (MP22, 16 GiB unified memory); do not drop them when rebasing.
 
 ## Quick status report
@@ -12,7 +12,9 @@ between the pinned upstream revisions and the wheels shipped in
 ./scripts/apply_patches.sh --src-dir ./src --check
 ```
 
-Expected output for a fresh extraction of the bundled snapshots:
+Expected output for a fresh extraction of the bundled snapshots (all five
+patches are already applied; the vLLM-Omni snapshot is a pre-patched `v0.28.0`
+worktree whose inert `.git` gitfile the script moves aside while it runs):
 
 ```text
 == mate -> mate
@@ -21,23 +23,21 @@ Expected output for a fresh extraction of the bundled snapshots:
 == vllm -> vllm-musa-v028/third_party/vllm
   [skip] 0001-triton-attn-musa-native-kv-cache.patch (already applied)
 
-== vllm_omni -> vllm-omni
-[info] checking patches against a temporary export of vLLM-Omni v0.28.0 (eb11446b7f2e30ca582f8aff3afe12e9a2e66f6c)
-  [ok]   0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch (applies cleanly)
-  [ok]   0002-qwen3-code-predictor-enforce-eager.patch (applies cleanly)
-  [ok]   0003-snake-activation-tl-and-eager-env.patch (applies cleanly)
+== vllm_omni -> vllm-omni-v028
+[info] ignoring inert git worktree file …/vllm-omni-v028/.git (gitdir: /root/Qwen3_TTS_Test/…)
+[info] …/vllm-omni-v028 is not a git repository; using the working tree as-is
+  [skip] 0001-qwen3-tts-code2wav-skip-primary-checkpoint.patch (already applied)
+  [skip] 0002-qwen3-code-predictor-enforce-eager.patch (already applied)
+  [skip] 0003-snake-activation-tl-and-eager-env.patch (already applied)
 
 RESULT: OK (all patches apply to, or are already present in, the sources)
 ```
 
-`--check` never modifies the extracted trees: for vLLM-Omni it exports the
-`v0.28.0` tag into a temporary directory and verifies the patches there. Running
-the script without `--check` force-checks out `v0.28.0` in the real vLLM-Omni
-tree (discarding modifications in that extracted snapshot) and applies the
-patches; re-running `--check` afterwards reports all three as already applied.
-
-(The script checks the bundled vLLM-Omni clone out at tag `v0.28.0` first,
-because the three `vllm_omni` patches were generated against that tag.)
+The snapshots intentionally ship already patched, so `--check` reports
+“already applied” for all five patches. `apply_patches.sh` only changes files
+when it is pointed at a pristine tree (for example a fresh upstream checkout of
+vLLM-Omni `v0.28.0`); it is idempotent and restores the inert vLLM-Omni
+gitfile when it exits.
 
 ## 1. `mate/0001-mha-interface-mutlass-backend.patch`
 
@@ -122,7 +122,7 @@ skips them, so it is safe to re-run. Target `cwd` for manual application:
 | --- | --- |
 | `patches/mate/*` | `src/mate/` (MATE repository root) |
 | `patches/vllm/*` | `src/vllm-musa-v028/third_party/vllm/` (vLLM repository root) |
-| `patches/vllm_omni/*` | `src/vllm-omni/` at tag `v0.28.0` |
+| `patches/vllm_omni/*` | `src/vllm-omni-v028/` (vLLM-Omni repository root; patches are already applied in the bundled snapshot) |
 
 For a new board revision or a new upstream release, rebase the patches with
 `git format-patch -1 --stdout` from your working tree and keep the same

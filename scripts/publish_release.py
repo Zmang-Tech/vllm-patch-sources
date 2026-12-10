@@ -9,11 +9,11 @@ Typical use (large source archives are not in git, so they are uploaded
 separately from a machine that has them):
 
     export GITHUB_TOKEN=...
-    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.0.1 --sources-only
+    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.0.2 --sources-only
 
 Full release (wheels + bundle + checksums + sources):
 
-    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.0.1
+    python scripts/publish_release.py --tag vllm-m1000-soc-patch-v0.0.2
 
 Use ``--dry-run`` to print the plan without touching the network.
 """
@@ -199,7 +199,7 @@ def load_notes(root: Path, tag: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--tag", required=True, help="release tag, e.g. vllm-m1000-soc-patch-v0.0.1")
+    parser.add_argument("--tag", required=True, help="release tag, e.g. vllm-m1000-soc-patch-v0.0.2")
     parser.add_argument("--repo", default=DEFAULT_REPO, help=f"owner/name (default: {DEFAULT_REPO})")
     parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"),
                         help="GitHub token (default: GITHUB_TOKEN / GH_TOKEN)")

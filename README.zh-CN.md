@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml/badge.svg?branch=vllm-patch-for-mthreads-m1000-soc"></a>
-  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.1"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.0.1-blue"></a>
+  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.2"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.0.2-blue"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10-blue">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20aarch64-lightgrey">
   <img alt="Backend" src="https://img.shields.io/badge/backend-MUSA%205.2.0-green">
@@ -23,7 +23,7 @@
 把厂商源码、板级适配补丁、预编译 `aarch64` wheel 包以及经过验证的多阶段模型部署
 配置集中在一个仓库里，使一块开发板可以从同一个带 tag 的发布版本完成部署。
 
-当前发布版本线为 `vllm-m1000-soc-patch-v0.0.1`，位于分支
+当前发布版本线为 `vllm-m1000-soc-patch-v0.0.2`，位于分支
 [`vllm-patch-for-mthreads-m1000-soc`](https://github.com/Zmang-Tech/vllm-patch-sources/tree/vllm-patch-for-mthreads-m1000-soc)。
 
 ## 仓库内容
@@ -31,7 +31,7 @@
 | 目录 | 说明 |
 | --- | --- |
 | [`patches/`](patches/README.md) | 板级适配补丁：MATE、vLLM、vLLM-Omni 共 5 个，每个补丁都基于固定的上游版本生成 |
-| [`source_codes/`](source_codes/README.md) | 构建所用的厂商源码快照（MATE `v0.2.7`、vLLM-MUSA `v0.28.0-dev` 及其内置 vLLM `v0.28.0`、带完整 Git 历史的 vLLM-Omni 克隆）；压缩包作为发布附件提供 |
+| [`source_codes/`](source_codes/README.md) | 构建所用的厂商源码快照（MATE `v0.2.7`、vLLM-MUSA `v0.28.0-dev` 及其内置 vLLM `v0.28.0`、已包含板级补丁的 vLLM-Omni `v0.28.0`）；压缩包作为发布附件提供 |
 | [`wheel/`](wheel/README.md) | 面向 MUSA / `aarch64` / CPython 3.10 的预编译 wheel 包，附 `SHA256SUMS` |
 | [`models/`](models/README.md) | 经过验证的部署配置与启动脚本（目前为 Qwen3-TTS VoiceDesign） |
 | [`assets/`](assets/) | 文档中使用的图片 |
@@ -95,7 +95,7 @@ flowchart LR
 ### 1. 获取发布附件
 
 ```bash
-export RELEASE_TAG=vllm-m1000-soc-patch-v0.0.1
+export RELEASE_TAG=vllm-m1000-soc-patch-v0.0.2
 git clone --branch vllm-patch-for-mthreads-m1000-soc \
   https://github.com/Zmang-Tech/vllm-patch-sources.git
 cd vllm-patch-sources
@@ -193,13 +193,18 @@ curl -s http://127.0.0.1:7070/v1/audio/speech \
 | 项目 | 取值 |
 | --- | --- |
 | 分支 | `vllm-patch-for-mthreads-m1000-soc` |
-| 发布 tag | `vllm-m1000-soc-patch-v0.0.1` |
-| tag 归档 | `vllm-m1000-soc-patch-v0.0.1.zip`（包含 `wheel/*.whl`、补丁、模型配置与文档） |
-| Release 页面 | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.1> |
+| 发布 tag | `vllm-m1000-soc-patch-v0.0.2` |
+| tag 归档 | `vllm-m1000-soc-patch-v0.0.2.zip`（包含 `wheel/*.whl`、补丁、模型配置与文档） |
+| Release 页面 | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.2> |
 
-Release 中附带 4 个 wheel、完整的 `vllm-m1000-soc-patch-v0.0.1.zip`、
+Release 中附带 4 个 wheel、完整的 `vllm-m1000-soc-patch-v0.0.2.zip`、
 `SHA256SUMS` 校验文件以及 3 个源码压缩包。命名规则与发布步骤见
 [`docs/RELEASE.md`](docs/RELEASE.md)，`scripts/publish_release.py` 可自动完成发布。
+
+`vllm-m1000-soc-patch-v0.0.2` 使用更新后的、已打补丁的厂商源码重新构建了全部
+4 个 wheel（vLLM-Omni 源码包现在是已合入板级补丁的 `v0.28.0` 工作树，版本
+`0.28.0+musa`）。此前的 `vllm-m1000-soc-patch-v0.0.1` tag 与 Release 保持不变以
+保证可复现性，详见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ## 持续集成（CI）
 

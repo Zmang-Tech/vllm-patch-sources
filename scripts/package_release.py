@@ -145,8 +145,8 @@ def normalize_tag(version: str | None, tag: str | None) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--version", help="release version, e.g. 0.0.1")
-    parser.add_argument("--tag", help="full release tag, e.g. vllm-m1000-soc-patch-v0.0.1")
+    parser.add_argument("--version", help="release version, e.g. 0.0.2")
+    parser.add_argument("--tag", help="full release tag, e.g. vllm-m1000-soc-patch-v0.0.2")
     parser.add_argument("--outdir", default=str(ROOT / "dist"), help="output directory (default: <repo>/dist)")
     parser.add_argument("--root", default=str(ROOT), help="repository root (default: this checkout)")
     args = parser.parse_args()

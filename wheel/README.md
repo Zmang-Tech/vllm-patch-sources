@@ -2,15 +2,18 @@
 
 All four wheels are built for the **MUSA aarch64 / CPython 3.10** stack of the
 M1000 board and are committed here so that the tag archive
-`vllm-m1000-soc-patch-v0.0.1.zip` contains the complete artifact set. The same
+`vllm-m1000-soc-patch-v0.0.2.zip` contains the complete artifact set. The same
 files are also attached to the GitHub release.
 
-| Wheel | Version | Tag compatibility | SHA-256 |
-| --- | --- | --- | --- |
-| `mate-0.2.7-py3-none-any.whl` | `0.2.7` | pure Python (`py3-none-any`) | `ea6f63044574d4a9a48e63ba556c9ad84c6d537d11be0669442138a9c560bff0` |
-| `vllm-0.28.1.dev0+g2cf0a6915.d20261209.empty-cp310-cp310-linux_aarch64.whl` | `0.28.1.dev0+g2cf0a6915.d20261209.empty` | `cp310` / `linux_aarch64` | `be242aca0e60286cc3ef3c3db6529dd62004860a39d5b7e68a02cf79644c775d` |
-| `vllm_musa-0.1.28-cp310-cp310-linux_aarch64.whl` | `0.1.28` | `cp310` / `linux_aarch64` | `ae1488a9cf32ec6376de29b812ef864b3c1cc64977973fabd496ec8858f48926` |
-| `vllm_omni-0.28.0+musa-py3-none-any.whl` | `0.28.0+musa` | pure Python (`py3-none-any`) | `808fab62e018ea0f3b9130cba0d31dfde80a221dca6df94cfaca9e9a3515ee6d` |
+Release `vllm-m1000-soc-patch-v0.0.2` rebuilds all four wheels from the updated
+vendor sources; the distribution versions are unchanged.
+
+| Wheel | Version | Tag compatibility | Size (bytes) | SHA-256 |
+| --- | --- | --- | ---: | --- |
+| `mate-0.2.7-py3-none-any.whl` | `0.2.7` | pure Python (`py3-none-any`) | 1,794,891 | `bb75a6bc6e2883428bea4193947dcb2841595516dfabe6ed2fd03d1579dc8616` |
+| `vllm-0.28.1.dev0+g2cf0a6915.d20261209.empty-cp310-cp310-linux_aarch64.whl` | `0.28.1.dev0+g2cf0a6915.d20261209.empty` | `cp310` / `linux_aarch64` | 9,154,694 | `31aa63e26951ce64cafb856f3aeb1708ad6b95d7164f194168800769b741d6c6` |
+| `vllm_musa-0.1.28-cp310-cp310-linux_aarch64.whl` | `0.1.28` | `cp310` / `linux_aarch64` | 11,225,652 | `439bfc753d45b6b1106445d3d488b289eb298bea2f04abfa636c92645682b894` |
+| `vllm_omni-0.28.0+musa-py3-none-any.whl` | `0.28.0+musa` | pure Python (`py3-none-any`) | 6,928,303 | `4b5548195ca7d8da63c99c54c65b150278ac4fb2f8e8a142ed87cf99014430a6` |
 
 `wheel/SHA256SUMS` is the machine-readable copy of this table.
 

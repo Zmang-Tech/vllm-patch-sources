@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Zmang-Tech/vllm-patch-sources/actions/workflows/ci.yml/badge.svg?branch=vllm-patch-for-mthreads-m1000-soc"></a>
-  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.1"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.0.1-blue"></a>
+  <a href="https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.2"><img alt="Release" src="https://img.shields.io/badge/release-vllm--m1000--soc--patch--v0.0.2-blue"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10-blue">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20aarch64-lightgrey">
   <img alt="Backend" src="https://img.shields.io/badge/backend-MUSA%205.2.0-green">
@@ -26,7 +26,7 @@ set of board-specific patches, the prebuilt `aarch64` wheels and the validated
 multi-stage model deployment configs in one place, so a board can be
 provisioned from a single tagged release.
 
-The current release line is `vllm-m1000-soc-patch-v0.0.1` on branch
+The current release line is `vllm-m1000-soc-patch-v0.0.2` on branch
 [`vllm-patch-for-mthreads-m1000-soc`](https://github.com/Zmang-Tech/vllm-patch-sources/tree/vllm-patch-for-mthreads-m1000-soc).
 
 ## What this repository contains
@@ -34,7 +34,7 @@ The current release line is `vllm-m1000-soc-patch-v0.0.1` on branch
 | Directory | Purpose |
 | --- | --- |
 | [`patches/`](patches/README.md) | Board-specific patches for MATE, vLLM and vLLM-Omni (5 patches, each generated against a pinned upstream revision) |
-| [`source_codes/`](source_codes/README.md) | Vendor source snapshots used for the build (MATE `v0.2.7`, vLLM-MUSA `v0.28.0-dev` + vendored vLLM `v0.28.0`, vLLM-Omni clone with full history); archives live in the release assets |
+| [`source_codes/`](source_codes/README.md) | Vendor source snapshots used for the build (MATE `v0.2.7`, vLLM-MUSA `v0.28.0-dev` + vendored vLLM `v0.28.0`, vLLM-Omni `v0.28.0` already carrying the board patches); archives live in the release assets |
 | [`wheel/`](wheel/README.md) | Prebuilt wheels for the MUSA / `aarch64` / CPython 3.10 stack, with `SHA256SUMS` |
 | [`models/`](models/README.md) | Validated deployment configs and launch scripts (currently Qwen3-TTS VoiceDesign) |
 | [`assets/`](assets/) | Images used by the documentation |
@@ -99,7 +99,7 @@ the board (VoiceDesign model, `stream=false`):
 ### 1. Get the release assets
 
 ```bash
-export RELEASE_TAG=vllm-m1000-soc-patch-v0.0.1
+export RELEASE_TAG=vllm-m1000-soc-patch-v0.0.2
 git clone --branch vllm-patch-for-mthreads-m1000-soc \
   https://github.com/Zmang-Tech/vllm-patch-sources.git
 cd vllm-patch-sources
@@ -204,14 +204,20 @@ MUSA toolchain. See [`docs/BUILD.md`](docs/BUILD.md) and
 | Item | Value |
 | --- | --- |
 | Branch | `vllm-patch-for-mthreads-m1000-soc` |
-| Release tag | `vllm-m1000-soc-patch-v0.0.1` |
-| Tag archive | `vllm-m1000-soc-patch-v0.0.1.zip` (contains `wheel/*.whl`, patches, model configs, docs) |
-| Release page | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.1> |
+| Release tag | `vllm-m1000-soc-patch-v0.0.2` |
+| Tag archive | `vllm-m1000-soc-patch-v0.0.2.zip` (contains `wheel/*.whl`, patches, model configs, docs) |
+| Release page | <https://github.com/Zmang-Tech/vllm-patch-sources/releases/tag/vllm-m1000-soc-patch-v0.0.2> |
 
 The release attaches the four wheels, the bundled
-`vllm-m1000-soc-patch-v0.0.1.zip`, the `SHA256SUMS` files and the three large
+`vllm-m1000-soc-patch-v0.0.2.zip`, the `SHA256SUMS` files and the three large
 source archives. [`docs/RELEASE.md`](docs/RELEASE.md) documents the naming
 scheme and the publishing steps; `scripts/publish_release.py` automates them.
+
+`vllm-m1000-soc-patch-v0.0.2` rebuilds all four wheels from the refreshed,
+already-patched vendor snapshots (the vLLM-Omni archive is now a pre-patched
+`v0.28.0` worktree at version `0.28.0+musa`). The earlier
+`vllm-m1000-soc-patch-v0.0.1` tag and release are kept immutable for
+reproducibility; see [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Continuous integration
 

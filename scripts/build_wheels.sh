@@ -75,14 +75,15 @@ build_mate() {
 }
 
 build_vllm_omni() {
-    local src="$SRC_DIR/vllm-omni"
+    local src="$SRC_DIR/vllm-omni-v028"
     echo
     echo "== building vLLM-Omni from $src"
     if [[ ! -d "$src" ]]; then
         echo "error: missing $src" >&2
         return 1
     fi
-    # The shipped wheel is versioned 0.28.0+musa to match the vLLM 0.28 stack.
+    # The bundled snapshot is vLLM-Omni v0.28.0 with the board patches already
+    # applied; the shipped wheel is versioned 0.28.0+musa to match the stack.
     SETUPTOOLS_SCM_PRETEND_VERSION="${VLLM_OMNI_WHEEL_VERSION:-0.28.0+musa}" \
         python -m build --wheel --no-isolation --outdir "$OUT_DIR" --project-dir "$src"
 }

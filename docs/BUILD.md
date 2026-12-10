@@ -17,7 +17,7 @@ documents the vendor build entry points and what the shipped artifacts are.
 | `mate-0.2.7-py3-none-any.whl` | `src/mate/` | `python -m build --wheel --no-isolation` (MATE README) |
 | `vllm-0.28.1.dev0+g2cf0a6915….whl` | `src/vllm-musa-v028/third_party/vllm/` | vendor image flow (`vllm-musa` `docker/build_image.sh`, or editable install from the vllm-musa tree); the shipped wheel is the **`empty` target** build (no compiled extensions), version segment `.empty` |
 | `vllm_musa-0.1.28-cp310-cp310-linux_aarch64.whl` | `src/vllm-musa-v028/` | `python -m pip install -e . --no-build-isolation -v` / `python -m build` after the vendored vLLM is in place (the MUSA `.so` files are built here) |
-| `vllm_omni-0.28.0+musa-py3-none-any.whl` | `src/vllm-omni/` at tag `v0.28.0` + patches | `python -m build --wheel --no-isolation` (pure Python; `setuptools_scm` derives the version from git — set `SETUPTOOLS_SCM_PRETEND_VERSION` if you need the exact `0.28.0+musa` local version) |
+| `vllm_omni-0.28.0+musa-py3-none-any.whl` | `src/vllm-omni-v028/` (pre-patched `v0.28.0` snapshot) | `python -m build --wheel --no-isolation` (pure Python; set `SETUPTOOLS_SCM_PRETEND_VERSION=0.28.0+musa` to reproduce the exact local version) |
 
 ## 1. Fetch and patch the sources
 
@@ -26,9 +26,9 @@ documents the vendor build entry points and what the shipped artifacts are.
 ./scripts/apply_patches.sh --src-dir ./src
 ```
 
-`apply_patches.sh` checks the bundled vLLM-Omni clone out at tag `v0.28.0`
-before applying the three `vllm_omni` patches. The MATE and vLLM patches are
-already present in their snapshots; the script detects that and skips them.
+`apply_patches.sh` verifies the bundled snapshots and reports all five patches
+as already applied (the vLLM-Omni snapshot ships pre-patched). Point it at a
+pristine upstream tree if you ever need to re-apply the patches from scratch.
 
 ## 2. Build MATE
 
@@ -78,9 +78,9 @@ Keep the vendor's `--no-deps` discipline: a single unpinned resolve can replace
 ## 4. Build vLLM-Omni
 
 ```bash
-cd src/vllm-omni
-git checkout v0.28.0
-# apply 0001-0003 (../scripts/apply_patches.sh does this for you)
+cd src/vllm-omni-v028
+# the snapshot already contains patches 0001-0003; verify with:
+../scripts/apply_patches.sh --src-dir .. --check
 SETUPTOOLS_SCM_PRETEND_VERSION=0.28.0+musa \
   python -m build --wheel --no-isolation
 cp dist/vllm_omni-*.whl ../../wheel/
@@ -88,7 +88,8 @@ cp dist/vllm_omni-*.whl ../../wheel/
 
 The package is pure Python (`py3-none-any`); the build must run in the same
 environment that provides `vllm` because its metadata is derived from the
-vendored vLLM version.
+vendored vLLM version. The bundled snapshot ships `vllm_omni/_version.py` with
+`0.28.0+musa`, so forcing the version keeps the rebuild reproducible.
 
 ## 5. Refresh checksums and validate
 

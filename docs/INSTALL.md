@@ -31,7 +31,7 @@ python -c "import torch, torch_musa; print(torch.__version__, torch.musa.is_avai
 ## 2. Get the repository and artifacts
 
 ```bash
-export RELEASE_TAG=vllm-m1000-soc-patch-v0.0.1
+export RELEASE_TAG=vllm-m1000-soc-patch-v0.0.2
 git clone --branch vllm-patch-for-mthreads-m1000-soc \
   https://github.com/Zmang-Tech/vllm-patch-sources.git
 cd vllm-patch-sources
